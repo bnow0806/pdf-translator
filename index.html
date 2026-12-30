@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PDF 번역기</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs" type="module"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #2d3f55;
+      --accent: #3b82f6;
+      --accent2: #2563eb;
+      --fg: #f1f5f9;
+      --subtle: #64748b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --info: #60a5fa;
+      --log-bg: #080f1c;
+      --drop-bg: #111f35;
+      --drop-hl: #182d4a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 14px;
+    }
+    .app { max-width: 1200px; margin: 0 auto; padding: 1.25rem 1.5rem 2rem; }
+    header {
+      display: flex; align-items: center; gap: 0.75rem;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1rem;
+    }
+    .logo { font-size: 1.75rem; color: var(--accent); line-height: 1; }
+    h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .subtitle { margin: 0.2rem 0 0; color: var(--subtle); font-size: 0.85rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 1.25rem;
+    }
+    .card h2 { margin: 0 0 0.75rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--subtle); font-weight: 600; }
+    .drop {
+      border: 2px dashed var(--border); border-radius: 10px;
+      background: var(--drop-bg); padding: 2rem 1rem; text-align: center;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s;
+    }
+    .drop.dragover { background: var(--drop-hl); border-color: var(--accent); }
+    .drop .icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .drop p { margin: 0; color: var(--subtle); }
+    .drop .name { margin-top: 0.5rem; color: var(--fg); font-weight: 600; word-break: break-all; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+    label { color: var(--subtle); font-size: 0.85rem; }
+    select {
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.45rem 0.6rem; min-width: 140px;
+    }
+    .arrow { color: var(--subtle); }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+    button {
+      border: none; border-radius: 8px; padding: 0.55rem 1.1rem;
+      font-weight: 600; cursor: pointer; font-size: 0.9rem;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(180deg, var(--accent), var(--accent2)); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--fg); border: 1px solid var(--border); }
+    .btn-dl { background: #14532d; color: var(--green); border: 1px solid #166534; }
+  .progress-wrap { margin-top: 0.75rem; }
+    .progress-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.35rem; }
+    .pct { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+    .status { color: var(--subtle); font-size: 0.85rem; }
+    .bar { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width 0.2s ease; }
+    .log {
+      margin-top: 0.75rem; height: 140px; overflow: auto;
+      background: var(--log-bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.5rem 0.65rem; font-family: ui-monospace, monospace;
+      font-size: 0.75rem; line-height: 1.45;
+    }
+    .log .ok { color: var(--green); }
+    .log .err { color: var(--red); }
+    .log .warn { color: var(--yellow); }
+    .log .info { color: var(--info); }
+    .preview { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; min-height: 320px; }
+    @media (max-width: 900px) { .preview { grid-template-columns: 1fr; } }
+    .pane { border: 1px solid var(--border); border-radius: 8px; background: var(--bg); overflow: auto; max-height: 480px; }
+    .pane-head { position: sticky; top: 0; background: var(--surface); padding: 0.4rem 0.65rem; font-size: 0.75rem; color: var(--subtle); border-bottom: 1px solid var(--border); z-index: 1; }
+    .pane-body { padding: 0.65rem; }
+    .page-block { margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+    .page-block:last-child { border-bottom: none; }
+    .page-num { font-size: 0.7rem; color: var(--accent); margin-bottom: 0.35rem; }
+    canvas { max-width: 100%; display: block; margin: 0 auto 0.5rem; background: #fff; border-radius: 4px; }
+    .trans-text { white-space: pre-wrap; line-height: 1.75; font-size: 0.9rem; }
+    .note { margin-top: 1rem; padding: 0.65rem 0.85rem; border-radius: 8px; background: #0c1a32; border: 1px solid var(--border); color: var(--subtle); font-size: 0.8rem; line-height: 1.5; }
+    .note strong { color: var(--fg); }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <span class="logo">⬡</span>
+      <div>
+        <h1>PDF 번역기</h1>
+        <p class="subtitle">PyMuPDF 엔진으로 레이아웃·이미지를 유지한 채 PDF로 번역합니다</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>파일 선택</h2>
+        <div class="drop" id="dropZone" role="button" tabindex="0">
+          <div class="icon" id="dropIcon">📄</div>
+          <p>PDF를 여기에 끌어다 놓거나 클릭하여 선택</p>
+          <div class="name" id="fileName"></div>
+        </div>
+        <input type="file" id="fileInput" accept="application/pdf,.pdf" />
+
+        <h2 style="margin-top: 1.25rem">번역 언어</h2>
+        <div class="row">
+          <label for="srcLang">원문</label>
+          <select id="srcLang"></select>
+          <span class="arrow">→</span>
+          <label for="tgtLang">번역</label>
+          <select id="tgtLang"></select>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn-primary" id="btnStart" disabled>번역 시작</button>
+          <button type="button" class="btn-ghost" id="btnCancel" disabled>취소</button>
+          <button type="button" class="btn-dl" id="btnDownload" disabled>번역 PDF 저장</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>진행 상황</h2>
+        <div class="progress-wrap">
+          <div class="progress-top">
+            <span class="pct" id="pct">0%</span>
+            <span class="status" id="status">대기 중</span>
+          </div>
+          <div class="bar"><i id="barFill"></i></div>
+        </div>
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top: 1rem">
+      <h2>미리보기</h2>
+      <div class="preview">
+        <div class="pane">
+          <div class="pane-head">원본 PDF</div>
+          <div class="pane-body" id="origPane"><p style="color:var(--subtle)">PDF를 선택하면 페이지가 표시됩니다.</p></div>
+        </div>
+        <div class="pane">
+          <div class="pane-head">번역 PDF</div>
+          <div class="pane-body" id="transPane"><p style="color:var(--subtle)">번역이 끝나면 결과 PDF 미리보기가 표시됩니다.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="note" id="serverNote">
+      <strong>사용 방법:</strong> 먼저 이 폴더에서 <code>python server.py</code> (또는 <code>start.bat</code>)로 서버를 켠 뒤
+      브라우저에서 <strong>http://127.0.0.1:8765</strong> 로 접속하세요. 번역은 로컬 PyMuPDF + Google 번역(무료, API 키 없음)으로 처리됩니다.
+    </p>
+  </div>
+
+  <script type="module">
+    const pdfjsLib = await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+
+    const LANGS = [
+      ["auto", "자동 감지"], ["ko", "한국어"], ["en", "영어"], ["ja", "일본어"],
+      ["zh-CN", "중국어(간체)"], ["zh-TW", "중국어(번체)"],
+      ["de", "독일어"], ["fr", "프랑스어"], ["es", "스페인어"],
+      ["it", "이탈리아어"], ["pt", "포르투갈어"], ["ru", "러시아어"],
+      ["vi", "베트남어"], ["th", "태국어"], ["id", "인도네시아어"],
+    ];
+    const CFG_KEY = "pdf_translator_html_config";
+
+    const $ = (id) => document.getElementById(id);
+    const dropZone = $("dropZone");
+    const fileInput = $("fileInput");
+    const fileNameEl = $("fileName");
+    const dropIcon = $("dropIcon");
+    const srcLang = $("srcLang");
+    const tgtLang = $("tgtLang");
+    const btnStart = $("btnStart");
+    const btnCancel = $("btnCancel");
+    const btnDownload = $("btnDownload");
+    const pctEl = $("pct");
+    const statusEl = $("status");
+    const barFill = $("barFill");
+    const logEl = $("log");
+    const origPane = $("origPane");
+    const transPane = $("transPane");
+
+    let pdfDoc = null;
+    let pdfFile = null;
+    let pdfFileName = "";
+    let jobId = null;
+    let pollTimer = null;
+    let translatedBlob = null;
+    let translatedName = "translated.pdf";
+
+    function fillLangSelects() {
+      for (const [code, label] of LANGS) {
+        srcLang.append(new Option(label, code));
+        if (code !== "auto") tgtLang.append(new Option(label, code));
+      }
+      try {
+        const cfg = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+        if (cfg.src) srcLang.value = cfg.src;
+        if (cfg.tgt) tgtLang.value = cfg.tgt;
+      } catch { /* ignore */ }
+      if (!tgtLang.value) tgtLang.value = "ko";
+    }
+
+    function saveConfig() {
+      localStorage.setItem(CFG_KEY, JSON.stringify({ src: srcLang.value, tgt: tgtLang.value }));
+    }
+    srcLang.addEventListener("change", saveConfig);
+    tgtLang.addEventListener("change", saveConfig);
+
+    function log(msg, cls = "") {
+      const line = document.createElement("div");
+      if (cls) line.className = cls;
+      const ts = new Date().toLocaleTimeString("ko-KR", { hour12: false });
+      line.textContent = `[${ts}] ${msg}`;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setProgress(pct, status) {
+      const v = Math.max(0, Math.min(100, pct));
+      pctEl.textContent = `${Math.round(v)}%`;
+      barFill.style.width = `${v}%`;
+      if (status) statusEl.textContent = status;
+    }
+
+    function stopPoll() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function resetUi() {
+      stopPoll();
+      jobId = null;
+      translatedBlob = null;
+      setProgress(0, "대기 중");
+      origPane.innerHTML = '<p style="color:var(--subtle)">PDF를 선택하면 페이지가 표시됩니다.</p>';
+      transPane.innerHTML = '<p style="color:var(--subtle)">번역이 끝나면 결과 PDF 미리보기가 표시됩니다.</p>';
+      btnDownload.disabled = true;
+    }
+
+    async function renderPdfToPane(doc, paneEl, label) {
+      paneEl.innerHTML = "";
+      const scale = 1.2;
+      const maxPreview = Math.min(doc.numPages, 12);
+      if (doc.numPages > maxPreview) {
+        const note = document.createElement("p");
+        note.style.color = "var(--subtle)";
+        note.textContent = `${label}: 처음 ${maxPreview}페이지만 미리보기 (${doc.numPages}p 중)`;
+        paneEl.appendChild(note);
+      }
+      for (let i = 1; i <= maxPreview; i++) {
+        const page = await doc.getPage(i);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement("canvas");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+        const block = document.createElement("div");
+        block.className = "page-block";
+        block.innerHTML = `<div class="page-num">페이지 ${i}</div>`;
+        block.appendChild(canvas);
+        paneEl.appendChild(block);
+      }
+    }
+
+    async function loadPdf(file) {
+      pdfFile = file;
+      pdfFileName = file.name;
+      fileNameEl.textContent = pdfFileName;
+      dropIcon.textContent = "✅";
+      btnStart.disabled = false;
+      log(`파일 선택: ${pdfFileName}`, "ok");
+      setProgress(5, "PDF 로딩 중...");
+      const buf = await file.arrayBuffer();
+      pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+      log(`총 ${pdfDoc.numPages}페이지`, "info");
+      await renderPdfToPane(pdfDoc, origPane, "원본");
+      setProgress(0, "준비 완료");
+    }
+
+    async function checkServer() {
+      try {
+        const r = await fetch("/api/health");
+        if (!r.ok) throw new Error("bad");
+        log("번역 서버 연결됨 (PyMuPDF)", "ok");
+      } catch {
+        log("서버에 연결되지 않았습니다. python server.py 를 실행하세요.", "err");
+        btnStart.disabled = true;
+      }
+    }
+
+    async function fetchTranslatedPdf() {
+      const res = await fetch(`/api/translate/result/${jobId}`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `결과 다운로드 실패 (${res.status})`);
+      }
+      const ct = res.headers.get("content-type") || "";
+      if (!ct.includes("pdf")) {
+        throw new Error("서버가 PDF가 아닌 응답을 보냈습니다. 번역이 실패했을 수 있습니다.");
+      }
+      translatedBlob = await res.blob();
+      const cd = res.headers.get("Content-Disposition") || "";
+      const m = /filename\*?=(?:UTF-8'')?["']?([^"';]+)/i.exec(cd);
+      if (m) translatedName = decodeURIComponent(m[1]);
+      const buf = await translatedBlob.arrayBuffer();
+      const transDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+      await renderPdfToPane(transDoc, transPane, "번역");
+      btnDownload.disabled = false;
+      log("번역 PDF 준비 완료", "ok");
+    }
+
+    function pollJob() {
+      stopPoll();
+      pollTimer = setInterval(async () => {
+        try {
+          const r = await fetch(`/api/translate/status/${jobId}`);
+          const data = await r.json();
+          setProgress(data.pct ?? 0, data.status ?? "");
+          if (!data.done) return;
+          stopPoll();
+          if (data.error === "cancelled") {
+            log("취소됨", "warn");
+            btnStart.disabled = false;
+            btnCancel.disabled = true;
+            return;
+          }
+          if (data.error) throw new Error(data.error);
+          if (data.downloadName) translatedName = data.downloadName;
+          setProgress(100, "완료");
+          await fetchTranslatedPdf();
+          btnStart.disabled = false;
+          btnCancel.disabled = true;
+        } catch (e) {
+          stopPoll();
+          log(String(e.message || e), "err");
+          setProgress(0, "오류");
+          btnStart.disabled = false;
+          btnCancel.disabled = true;
+        }
+      }, 600);
+    }
+
+    async function runTranslation() {
+      if (!pdfFile) return;
+      logEl.innerHTML = "";
+      btnStart.disabled = true;
+      btnCancel.disabled = true;
+      btnDownload.disabled = true;
+      transPane.innerHTML = '<p style="color:var(--subtle)">번역 중...</p>';
+      translatedBlob = null;
+
+      const fd = new FormData();
+      fd.append("file", pdfFile, pdfFileName);
+      fd.append("src", srcLang.value);
+      fd.append("tgt", tgtLang.value);
+
+      log(`번역 요청 (${srcLang.value} → ${tgtLang.value})`, "info");
+      const startRes = await fetch("/api/translate/start", { method: "POST", body: fd });
+      const startData = await startRes.json();
+      if (!startRes.ok) throw new Error(startData.error || "시작 실패");
+      jobId = startData.jobId;
+      btnCancel.disabled = false;
+      pollJob();
+    }
+
+    btnStart.addEventListener("click", () => {
+      runTranslation().catch((e) => {
+        log(String(e.message || e), "err");
+        setProgress(0, "오류");
+        btnStart.disabled = false;
+        btnCancel.disabled = true;
+      });
+    });
+
+    btnCancel.addEventListener("click", async () => {
+      if (!jobId) return;
+      btnCancel.disabled = true;
+      await fetch(`/api/translate/cancel/${jobId}`, { method: "POST" });
+      log("취소 요청 전송", "warn");
+    });
+
+    btnDownload.addEventListener("click", () => {
+      if (!translatedBlob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(translatedBlob);
+      a.download = translatedName;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      log("번역 PDF 저장", "ok");
+    });
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener("change", () => {
+      const f = fileInput.files?.[0];
+      if (f) {
+        resetUi();
+        loadPdf(f).catch((e) => log(String(e.message || e), "err"));
+      }
+    });
+    ["dragenter", "dragover"].forEach((ev) => {
+      dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach((ev) => {
+      dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+      });
+    });
+    dropZone.addEventListener("drop", (e) => {
+      const f = e.dataTransfer?.files?.[0];
+      if (f && (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"))) {
+        resetUi();
+        loadPdf(f).catch((err) => log(String(err.message || err), "err"));
+      } else log("PDF 파일만 지원합니다.", "warn");
+    });
+
+    fillLangSelects();
+    await checkServer();
+    log("PDF를 선택하세요.", "info");
+  </script>
+</body>
+</html>

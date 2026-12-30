@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF 번역</title>
+<meta name="description" content="영어 PDF를 한국어로 번역해 읽고 PDF로 저장하는 개인용 번역기.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="책 번역">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;--brand:#5055b1;--brand-dark:#42479a;--banner:#4a54d0;--ink:#000;--mute:#595959;--line:#e3e3e3;--soft:#f7f7f7;--done:#278203;--err:#c4161c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 "Pretendard","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+p,h1,h2,dl,dd{margin:0}
+.hide{display:none!important}
+.top{border-bottom:1px solid var(--line)}
+.top h1{max-width:1080px;margin:0 auto;padding:17px 24px;font-size:20px;line-height:30px;font-weight:700}
+main{max-width:1080px;margin:0 auto;padding:36px 24px 140px}
+main:not(.book) .detail,main.book .banner{display:none}
+
+/* 첫 화면: 배너 전체가 파일을 고르고 놓는 자리 */
+.banner{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:32px;min-height:400px;padding:40px 72px;border-radius:16px;background:var(--banner);color:#fff;cursor:pointer;overflow:hidden}
+.banner input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.banner:has(input:focus-visible){outline:3px solid #000;outline-offset:3px}
+.banner b{display:block;font-size:34px;line-height:1.35;font-weight:700}
+.banner .how{display:block;margin-top:14px;font-size:18px;color:#e4e6ff}
+.pick{display:inline-block;margin-top:28px;padding:13px 24px;border-radius:8px;background:#fff;color:var(--brand);font-size:18px;font-weight:700}
+.banner:hover .pick{background:#eceeff}
+.over .banner{box-shadow:inset 0 0 0 5px #fff}
+.devices{display:flex;align-items:flex-end}
+.dev{width:196px;height:270px;padding:12px 12px 26px;border-radius:14px;background:#e9e9ec;box-shadow:inset 0 0 0 1px #c9cad3}
+.dev+.dev{width:222px;height:306px;margin-left:-34px;background:#2d2e38;box-shadow:-6px 0 0 var(--banner)}
+.dev span{display:block;height:100%;padding:18px 15px;background:#fff;color:#000;border-radius:3px;font:400 13px/1.75 Georgia,"Times New Roman",serif;overflow:hidden}
+.dev+.dev span{font:500 14.5px/1.8 "Pretendard","Malgun Gothic",sans-serif}
+
+/* 파일을 고른 뒤: 도서 상세 */
+.title{text-align:center;font-size:28px;line-height:1.35;font-weight:700;text-wrap:balance}
+.sub{margin-top:6px;text-align:center;color:var(--mute);min-height:24px}
+.cols{display:grid;grid-template-columns:1fr minmax(0,312px) 1fr;gap:48px;margin-top:28px;align-items:start}
+.cols .coverart{position:relative;display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--soft);aspect-ratio:210/297;overflow:hidden}
+.coverart:disabled{cursor:default}
+.coverart span{position:absolute;left:0;right:0;bottom:0;padding:14px;background:var(--brand);color:#fff;transition:background-color .2s}
+.coverart:disabled span{display:none}
+.coverart:hover span{background:var(--brand-dark)}
+.coverart canvas{display:block;width:100%;height:auto}
+.bad .coverart{visibility:hidden}.bad .pages{display:none}   /* 열 수 없는 파일: 빈 표지·쪽수 칸을 남기지 않는다 */
+.info h2,.notice h2{font-size:16px;font-weight:700}
+.info dl{margin-top:12px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15px}
+.info dt{color:var(--mute)}
+.meter{display:grid;grid-template-columns:64px 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.meter .k{display:grid;place-items:center;background:var(--soft);font-size:15px;font-weight:700}
+.meter .v{padding:16px 0 18px 16px}
+#pct{font-size:26px;line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums}
+#pct.done{color:var(--done)}#pct.err{color:var(--err)}
+.bar{height:6px;margin-top:8px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--brand);transition:width .3s}
+.notice{margin-top:20px;padding:18px;border-radius:12px;background:var(--soft)}
+.notice p{margin-top:6px;font-size:15px;color:var(--mute)}
+
+/* 아래 고정 줄: 상태와 버튼 */
+.dock{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.dock>div{max-width:1080px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:8px}
+main:not(.book)+.dock:has(.msg:empty){display:none}   /* 첫 화면에는 누를 것이 "PDF 선택"뿐 */
+.msg{flex:1;color:var(--mute);font-size:15px}
+.msg.err{color:var(--err);font-weight:700}
+button{font:700 17px/1.2 "Pretendard","Malgun Gothic",sans-serif;letter-spacing:-.01em;min-height:50px;padding:0 24px;border-radius:8px;border:1px solid #c4c4c4;background:transparent;color:#000;cursor:pointer;white-space:nowrap;transition:background-color .2s,border-color .2s,color .2s}
+button.ghost:hover:not(:disabled){background:var(--soft)}
+button.hot{background:var(--brand);border-color:var(--brand);color:#fff}
+button.hot:hover:not(:disabled){background:var(--brand-dark);border-color:var(--brand-dark)}
+button:disabled{color:#767676;border-color:#d0d0d0;cursor:not-allowed}
+button:focus-visible{outline:3px solid #000;outline-offset:2px}
+#stage{position:fixed;left:-20000px;top:0}
+@media(max-width:760px){
+  main{padding:20px 16px 190px}
+  .top h1{padding:11px 16px}
+  .banner{grid-template-columns:1fr;gap:28px;padding:32px 24px 0;min-height:0}
+  .banner b{font-size:27px}
+  .devices{justify-content:center;height:210px;align-items:flex-start}
+  .title{font-size:22px}
+  .cols{grid-template-columns:1fr;gap:24px;margin-top:20px}
+  .cols .coverart{order:-2;width:170px;margin:0 auto}
+  .side{order:-1}
+  .dock>div{flex-wrap:wrap;padding:10px 16px}
+  .msg{flex:1 0 100%}.msg:empty{display:none}
+  .dock button{flex:1 1 auto;padding:0 8px;font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><h1>PDF 번역</h1></header>
+<main id="main">
+  <label class="banner" id="drop">
+    <span>
+      <b>영어 PDF를<br>한국어로 읽으세요</b>
+      <span class="how">PDF를 끌어다 놓으면 바로 번역합니다</span>
+      <span class="pick">PDF 선택</span>
+    </span>
+    <span class="devices" aria-hidden="true">
+      <span class="dev"><span>Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do.</span></span>
+      <span class="dev"><span>앨리스는 강둑에서 언니 곁에 앉아 아무 할 일도 없이 있는 것이 점점 지겨워지기 시작했다.</span></span>
+    </span>
+    <input type="file" id="pick" accept="application/pdf,.pdf" aria-label="PDF 선택">
+  </label>
+
+  <section class="detail">
+    <h2 class="title" id="bookTitle"></h2>
+    <p class="sub" id="bookSub"></p>
+    <div class="cols">
+      <div class="info">
+        <h2>파일 정보</h2>
+        <dl><dt>이름</dt><dd id="fname"></dd><dt>크기</dt><dd id="fsize"></dd><dt class="pages">쪽수</dt><dd class="pages" id="fpages"></dd></dl>
+      </div>
+      <button type="button" class="coverart" id="coverBtn" aria-label="번역본 읽기" disabled><canvas id="coverPage" class="hide"></canvas><span>눌러서 읽기</span></button>
+      <div class="side">
+        <div class="meter"><div class="k">번역</div><div class="v"><div id="pct">0%</div><div class="bar"><i id="bar"></i></div></div></div>
+        <div class="notice hide" id="notice"><h2>확인해 주세요</h2><p id="noticeText"></p></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="dock"><div>
+  <p class="msg" id="status" role="status"></p>
+  <button class="ghost hide" id="again" type="button">다른 PDF</button>
+  <button class="hot hide" id="makePdf" type="button">번역 PDF 만들기</button>
+  <button class="ghost hide" id="cancelPdf" type="button">번역 취소</button>
+  <button class="ghost" id="savePdf" type="button" disabled>번역본 PDF 저장</button>
+  <button class="hot hide" id="openChrome" type="button" disabled></button>
+</div></div>
+
+<div id="stage"></div>
+
+<script src="lib/pdf.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const CAP = /^\s*[(<\[〈]?\s*(Figure|Fig\.|FIGURE|Table|TABLE|그림|표)\s*\d/;   // "(그림 1)", "<표 2>" 형식 포함
+const CAPCODE = /^\s*(Listing|Algorithm|Code)\s*\d/i;
+const BULLET = /^([•●▪◦‣∙·–\-]|\?\?|\(?\d{1,2}[.)])\s+/;
+const SC = 1.5, HI = 3;
+const S = {file: null, doc: null, figs: [], blocks: [], title: '', range: null, htmlForFile: null, serverOk: false, pdfJobId: null, busyPdf: false, chromeLock: false, prepToken: 0, prepBusy: false, reader: null};
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const uiShow = (el, on = true) => {
+  const node = typeof el === 'string' ? document.getElementById(el.replace(/^#/, '')) : el;
+  if (node) node.classList.toggle('hide', !on);
+};
+const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+
+function assetUrl(rel) {
+  return new URL(rel, document.baseURI).href;
+}
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = assetUrl('lib/pdf.worker.min.js');
+
+// 읽기 탭의 blob: 주소는 일부러 해제하지 않는다. 해제하면 이미 열린 탭을 새로고침할 때 내용이 사라진다.
+// (이 변환기 탭을 닫으면 브라우저가 함께 정리한다)
+
+function refreshActionButtons() {
+  const has = !!S.file;
+  const mp = document.getElementById('makePdf');
+  const oc = document.getElementById('openChrome');
+  // "번역본 열기" 버튼은 prepareForReading()/setOpenBtn() 이 상태를 관리한다
+  if (mp) {
+    if (S.serverOk) {
+      uiShow(mp, true);
+      if (has && !S.busyPdf) mp.removeAttribute('disabled');
+      else mp.setAttribute('disabled', '');
+    } else {
+      uiShow(mp, false);
+      mp.removeAttribute('disabled');
+    }
+  }
+  const cp = document.getElementById('cancelPdf');
+  if (cp) {
+    uiShow(cp, S.busyPdf);
+    if (S.busyPdf) cp.removeAttribute('disabled');
+  }
+}
+
+async function probeServer() {
+  if (!location.protocol.startsWith('http')) { S.serverOk = false; refreshActionButtons(); return; }
+  try {
+    const r = await fetch('/api/health', {cache: 'no-store'});
+    S.serverOk = r.ok;
+  } catch { S.serverOk = false; }
+  refreshActionButtons();
+}
+
+refreshActionButtons();
+probeServer();
+
+/* ---------- 내장 자료 (글자 인식 엔진·글꼴) ---------- */
+/** 단일 HTML 이면 안에 넣어 둔 자료(gzip+base64)를 풀고, 아니면 lib/ 에서 받는다. 필요할 때만 부른다 */
+async function assetBytes(name) {
+  const el = document.getElementById('asset-' + name);
+  if (!el) {
+    const r = await fetch(assetUrl('lib/' + name));
+    if (!r.ok) throw new Error(`${name} 을(를) 불러오지 못했습니다.`);
+    return new Uint8Array(await r.arrayBuffer());
+  }
+  const bin = atob(el.textContent.trim());
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+}
+function toBase64(u) {
+  let s = '';
+  for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+  return btoa(s);
+}
+async function assetScript(name) {
+  const url = URL.createObjectURL(new Blob([await assetBytes(name)], {type: 'text/javascript'}));
+  await new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = url; s.onload = res; s.onerror = () => rej(new Error(`${name} 실행 실패`));
+    document.head.appendChild(s);
+  });
+  URL.revokeObjectURL(url);
+}
+
+/* ---------- 도서 상세 화면 ---------- */
+let readerFontCss = '';   // 번역본 탭에도 같은 글꼴을 넣는다
+window.addEventListener('load', async () => {
+  for (const [name, weight] of [['Pretendard-Medium.subset.woff2', '500'], ['Pretendard-Bold.subset.woff2', '700']]) {
+    try {
+      const u = await assetBytes(name);
+      document.fonts.add(await new FontFace('Pretendard', u, {weight}).load());
+      readerFontCss += `@font-face{font-family:Pretendard;font-weight:${weight};src:url(data:font/woff2;base64,${toBase64(u)}) format("woff2")}\n`;
+    } catch (e) { console.warn('글꼴', name, e); }
+  }
+});
+function showBook(f) {
+  $('#main').classList.add('book');
+  $('#main').classList.remove('bad');
+  uiShow('again', true); uiShow('coverPage', false); uiShow('notice', false);
+  $('#bookTitle').textContent = f.name.replace(/\.pdf$/i, '');
+  $('#bookSub').textContent = '';
+  $('#fsize').textContent = f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + 'KB' : (f.size / 1048576).toFixed(1) + 'MB';
+  $('#fpages').textContent = '';
+}
+function showCover(cv) {
+  const c = $('#coverPage');
+  c.width = cv.width; c.height = cv.height;
+  c.getContext('2d').drawImage(cv, 0, 0);
+  uiShow(c, true);
+}
+function setPct(text, cls = '') { const p = $('#pct'); p.textContent = text; p.className = cls; }
+function setNotice(text) { $('#noticeText').textContent = text; uiShow('notice', !!text); }
+/** 번역된 제목을 크게, 원래 제목은 아래에 작게 */
+function showKoTitle(html) {
+  const t = document.createElement('template'); t.innerHTML = html;
+  const h = t.content.querySelector('.cover .ct');
+  if (h && h.textContent.trim() && h.textContent !== S.title) { $('#bookSub').textContent = S.title; $('#bookTitle').textContent = h.textContent; }
+}
+
+/* ---------- 글자 인식(OCR) ---------- */
+// 스캔본이나 "Microsoft Print to PDF" 로 만든 PDF 는 글자가 그림·도형으로만 들어 있어 텍스트를 꺼낼 수 없다.
+// 그런 쪽만 이 PC 안에서 글자를 인식한다 (영어. 파일은 밖으로 나가지 않는다).
+const OCR_SCALE = 4;
+let ocrP = null;
+function getOcr() {
+  if (!ocrP) {
+    ocrP = (async () => {
+      await assetScript('tesseract.min.js');
+      const [wk, lang] = await Promise.all([assetBytes('ocr-worker.js'), assetBytes('eng.traineddata.gz')]);
+      // 언어 자료는 워커 코드 안에 넣고 fetch 를 가로채 돌려준다. file:// 에서는 워커가 blob: 주소를 읽지 못하고,
+      // 바이트로 직접 넘기는 방법은 tesseract.js 5.1.1 버그로 초기화에 실패한다. 외부 요청은 전혀 없다.
+      const pre = `const __lang = Uint8Array.from(atob("${toBase64(lang)}"), c => c.charCodeAt(0)); const __f = self.fetch; self.fetch = (u, o) => /traineddata/.test(String(u)) ? Promise.resolve(new Response(__lang)) : __f.call(self, u, o);\n`;
+      return new Promise((res, rej) => {
+        setTimeout(() => rej(new Error('글자 인식 엔진이 60초 안에 켜지지 않았습니다.')), 60000);
+        Tesseract.createWorker('eng', 1, {
+          workerPath: URL.createObjectURL(new Blob([pre, wk], {type: 'text/javascript'})), workerBlobURL: false, cacheMethod: 'none',
+          langPath: 'embedded',
+          errorHandler: e => rej(new Error('글자 인식 엔진 오류: ' + e))}).then(res, rej);
+      });
+    })();
+    ocrP.catch(() => { ocrP = null; });
+  }
+  return ocrP;
+}
+
+/** 쪽을 크게 그려 글자를 인식하고, textItemsOf() 와 같은 모양(좌표는 SC 배율)으로 돌려준다 */
+async function ocrItems(page) {
+  const vp = uprightView(page, OCR_SCALE);
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  await page.render({canvasContext: ctx, viewport: vp}).promise;
+  const ocr = await getOcr();
+  const {data} = await ocr.recognize(cv);
+  cv.width = cv.height = 0;
+  const k = SC / OCR_SCALE, out = [];
+  for (const l of data.lines || []) {
+    const words = l.words.filter(w => w.confidence >= 35 && w.text.trim());
+    if (!words.length) continue;
+    const ra = l.rowAttributes || l.row_attributes || {};
+    const rh = ra.rowHeight || ra.row_height || (l.bbox.y1 - l.bbox.y0);
+    const b = l.baseline;
+    for (const w of words) {
+      const cx = (w.bbox.x0 + w.bbox.x1) / 2;
+      const base = b && b.x1 > b.x0 ? b.y0 + (b.y1 - b.y0) * (cx - b.x0) / (b.x1 - b.x0) : w.bbox.y1;
+      const h = rh * k * 0.9;
+      out.push({s: w.text, x0: w.bbox.x0 * k, x1: w.bbox.x1 * k, yb: base * k,
+                y0: Math.min(base * k - h, w.bbox.y0 * k), y1: Math.max(base * k + h * 0.25, w.bbox.y1 * k), h, mono: false});
+    }
+  }
+  return out;
+}
+
+/** 글자 정보가 거의 없는데 무언가 그려져 있는 쪽인지 */
+function needsOcr(items, px) {
+  if (items.reduce((a, it) => a + it.s.trim().length, 0) >= 10) return false;
+  let dark = 0;
+  for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] < 480 && ++dark > 300) return true;
+  return false;
+}
+
+/* ---------- 파일 ---------- */
+function setFile(f) {
+  if (!f) return;
+  if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') {
+    const st = document.getElementById('status');
+    if (st) { st.textContent = `PDF 파일이 아닙니다: ${f.name}. PDF 파일을 골라 주세요.`; st.classList.add('err'); }
+    return;
+  }
+  S.file = f;
+  const fn = document.getElementById('fname');
+  if (fn) fn.textContent = f.name;
+  showBook(f);
+  S.htmlForFile = null;
+  S.blocks = [];
+  barPct = 0;
+  const bar = document.getElementById('bar');
+  if (bar) bar.style.width = '0%';
+  refreshActionButtons();
+  const st = document.getElementById('status');
+  if (st) st.textContent = `선택됨: ${f.name}`;
+  prepareForReading();   // 읽기·번역을 바로 시작한다. 끝나면 "번역본 열기" 버튼이 켜진다
+}
+
+function bindFileUi() {
+  const pick = document.getElementById('pick');
+  const dropEl = document.getElementById('drop');
+  if (!pick || !dropEl) {
+    $('#status').textContent = 'UI 초기화 실패. Ctrl+F5 로 새로고침하세요.';
+    return;
+  }
+  // value 를 비워 둬야 같은 파일을 다시 골라도 change 가 다시 발생한다
+  pick.addEventListener('change', () => { setFile(pick.files && pick.files[0]); pick.value = ''; });
+  $('#again').addEventListener('click', () => pick.click());
+  // 화면 어디에 놓아도 받는다
+  document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
+  document.addEventListener('drop', e => {
+    e.preventDefault();
+    document.body.classList.remove('over');
+    setFile(e.dataTransfer.files && e.dataTransfer.files[0]);
+  });
+}
+bindFileUi();
+
+/* ---------- 페이지 분석 ---------- */
+function toLines(items) {
+  const its = items.slice().sort((a, b) => a.yb - b.yb || a.x0 - b.x0);
+  const lines = [];
+  for (const it of its) {
+    const L = lines.find(l => Math.abs(l.yb - it.yb) < it.h * 0.45);
+    if (L) { L.items.push(it); L.y0 = Math.min(L.y0, it.y0); L.y1 = Math.max(L.y1, it.y1); L.x0 = Math.min(L.x0, it.x0); L.x1 = Math.max(L.x1, it.x1); L.h = Math.max(L.h, it.h); }
+    else lines.push({yb: it.yb, y0: it.y0, y1: it.y1, x0: it.x0, x1: it.x1, h: it.h, items: [it]});
+  }
+  for (const l of lines) {
+    l.items.sort((a, b) => a.x0 - b.x0);
+    let t = '', px = null;
+    for (const it of l.items) {
+      if (px !== null && it.x0 - px > it.h * 0.15 && !t.endsWith(' ') && !it.s.startsWith(' ')) t += ' ';
+      t += it.s; px = it.x1;
+    }
+    l.text = t.normalize('NFKC').replace(/\s+/g, ' ').trim();
+    // 줄의 대표 글자 크기: 글자 수가 가장 많은 크기 (첫 글자 장식처럼 큰 글자 하나에 끌려가지 않게)
+    const byH = {};
+    for (const it of l.items) { const k = Math.round(it.h * 2) / 2; byH[k] = (byH[k] || 0) + it.s.trim().length; }
+    l.hm = +Object.keys(byH).reduce((a, b) => byH[a] >= byH[b] ? a : b);
+    const mc = l.items.reduce((a, it) => a + (it.mono ? it.s.length : 0), 0), all = l.items.reduce((a, it) => a + it.s.length, 0);
+    l.mono = all > 0 && mc / all > 0.6;
+  }
+  return lines.filter(l => l.text).sort((a, b) => a.y0 - b.y0);
+}
+
+function inkComponents(W, H, mask, isInk) {
+  const seen = new Uint8Array(W * H);
+  const out = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const s = y * W + x;
+      if (seen[s] || mask[s] || !isInk(s)) continue;
+      let minX = x, maxX = x, minY = y, maxY = y, area = 0;
+      const stack = [s];
+      seen[s] = 1;
+      while (stack.length) {
+        const i = stack.pop();
+        const cx = i % W, cy = (i / W) | 0;
+        area++;
+        if (cx < minX) minX = cx;
+        if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy;
+        if (cy > maxY) maxY = cy;
+        if (cx > 0) { const w = i - 1; if (!seen[w] && !mask[w] && isInk(w)) { seen[w] = 1; stack.push(w); } }
+        if (cx < W - 1) { const e = i + 1; if (!seen[e] && !mask[e] && isInk(e)) { seen[e] = 1; stack.push(e); } }
+        if (cy > 0) { const n = i - W; if (!seen[n] && !mask[n] && isInk(n)) { seen[n] = 1; stack.push(n); } }
+        if (cy < H - 1) { const d = i + W; if (!seen[d] && !mask[d] && isInk(d)) { seen[d] = 1; stack.push(d); } }
+      }
+      if (area >= 6) out.push({x0: minX, x1: maxX, y0: minY, y1: maxY, area});   // 작은 조각(그림 속 글자 등)도 돌려준다
+    }
+  }
+  return out;
+}
+
+function mergeComponents(comps, gap, gx = null, capLines = []) {
+  // 두 조각 사이(세로 틈)에 "Fig. N" 같은 캡션 줄이 있으면 서로 다른 그림이다
+  const capBetween = (a, b) => {
+    const top = Math.min(a.y1, b.y1), bot = Math.max(a.y0, b.y0);
+    if (bot <= top) return false;
+    return capLines.some(l => l.y0 >= top - 2 && l.y1 <= bot + 2 && l.x1 > Math.min(a.x0, b.x0) && l.x0 < Math.max(a.x1, b.x1));
+  };
+  // 2단 페이지에서 왼쪽 단 조각과 오른쪽 단 조각은 합치지 않는다 (다른 그림이 하나로 붙는 문제)
+  const otherCols = (a, b) => {
+    if (gx == null) return false;
+    const ca = colOfBox(a.x0, a.x1, gx), cb = colOfBox(b.x0, b.x1, gx);
+    return ca !== 'F' && cb !== 'F' && ca !== cb;
+  };
+  let merged = true;
+  while (merged) {
+    merged = false;
+    for (let i = 0; i < comps.length; i++) {
+      for (let j = i + 1; j < comps.length; j++) {
+        const a = comps[i], b = comps[j];
+        if (otherCols(a, b) || capBetween(a, b)) continue;
+        const hGap = Math.max(0, Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1));
+        const vGap = Math.max(0, Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1));
+        const hOv = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+        // 가로로 겹치는 조각(세로로 쌓인 도식)은 조금 더 떨어져 있어도 합치지만, 한도는 둔다
+        if ((hGap <= gap && (vGap <= gap * 2 || (hOv > gap && vGap <= gap * 8))) || (vGap <= gap && hOv > 0)) {
+          comps[i] = {
+            x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1),
+            y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1),
+            area: a.area + b.area,
+          };
+          comps.splice(j, 1);
+          merged = true;
+          break;
+        }
+      }
+      if (merged) break;
+    }
+  }
+  return comps;
+}
+
+/**
+ * 축 숫자·범례·원그래프 라벨처럼 그림 가장자리 밖에 붙은 글자는 선·도형만 보는 그림 영역에서 빠져 잘려 보인다.
+ * 그림에 바짝 붙은 짧은 줄 가운데 본문보다 작은 글씨이거나 아주 짧은(숫자·단어) 줄을 그림 영역에 넣는다.
+ */
+function growBoxWithLabels(box, lines, bodyH, gx, H) {
+  const near = 10 * SC;
+  const col = colOfBox(box.x0, box.x1, gx);   // 2단이면 그림이 있는 단의 줄만 (옆 단 그림 글자를 끌어오지 않게)
+  for (let round = 0, grown = true; grown && round < 6; round++) {
+    grown = false;
+    for (const l of lines) {
+      const len = l.text.length;
+      if (len > 40 || CAP.test(l.text) || CAPCODE.test(l.text)) continue;
+      if (col !== 'F' && l.col && l.col !== col) continue;
+      if (H && (l.y1 < H * 0.07 || l.y0 > H * 0.93)) continue;   // 머리말·쪽번호는 그림에 넣지 않음
+      if (!((l.hm || l.h) <= bodyH * 0.92 || len <= 6)) continue;   // 본문 크기의 짧은 줄("as follows:")은 삼키지 않게
+      if (l.x1 < box.x0 - near || l.x0 > box.x1 + near || l.y1 < box.y0 - near || l.y0 > box.y1 + near) continue;
+      if (l.x0 >= box.x0 && l.x1 <= box.x1 && l.y0 >= box.y0 && l.y1 <= box.y1) continue;
+      box.x0 = Math.min(box.x0, Math.floor(l.x0)); box.x1 = Math.max(box.x1, Math.ceil(l.x1));
+      box.y0 = Math.min(box.y0, Math.floor(l.y0)); box.y1 = Math.max(box.y1, Math.ceil(l.y1));
+      grown = true;
+    }
+  }
+}
+
+function attachSmallComponents(comps, smalls, gap, gx) {
+  for (let round = 0; round < 4; round++) {
+    let grown = false;
+    for (const c of comps) {
+      const col = colOfBox(c.x0, c.x1, gx);
+      for (const sm of smalls) {
+        if (sm.used) continue;
+        if (sm.x1 < c.x0 - gap || sm.x0 > c.x1 + gap || sm.y1 < c.y0 - gap || sm.y0 > c.y1 + gap) continue;
+        if (col !== 'F' && colOfBox(sm.x0, sm.x1, gx) !== col) continue;
+        sm.used = true;
+        c.x0 = Math.min(c.x0, sm.x0); c.x1 = Math.max(c.x1, sm.x1);
+        c.y0 = Math.min(c.y0, sm.y0); c.y1 = Math.max(c.y1, sm.y1);
+        c.area += sm.area; grown = true;
+      }
+    }
+    if (!grown) break;
+  }
+}
+
+function lineInBox(l, box, margin) {
+  const cx = (l.x0 + l.x1) / 2, cy = (l.y0 + l.y1) / 2;
+  return cx >= box.x0 - margin && cx <= box.x1 + margin && cy >= box.y0 - margin && cy <= box.y1 + margin;
+}
+
+/** 큰 표를 옆으로 눕혀 넣은 쪽이면 글자가 바로 서도록 돌릴 각도(0/90/180/270)를 page.turn 에 적어 둔다 */
+async function findTurn(page) {
+  if (page.turn !== undefined) return;
+  page.turn = 0;
+  const T = page.getViewport({scale: 1, rotation: page.rotate}).transform, cnt = {};
+  let all = 0;
+  for (const it of (await page.getTextContent()).items) {
+    const n = (it.str || '').trim().length;
+    if (!n) continue;
+    const t = pdfjsLib.Util.transform(T, it.transform);
+    const a = (Math.round(Math.atan2(t[1], t[0]) / (Math.PI / 2)) * 90 + 360) % 360;
+    cnt[a] = (cnt[a] || 0) + n; all += n;
+  }
+  for (const a of [90, 180, 270]) if (all >= 40 && cnt[a] > all * 0.6) page.turn = 360 - a;
+}
+const uprightView = (page, scale) => page.getViewport({scale, rotation: (page.rotate + (page.turn || 0)) % 360});
+
+function textItemsOf(tc, vp) {
+  const items = [];
+  for (const it of tc.items) {
+    if (!it.str || !it.str.trim()) continue;
+    const t = pdfjsLib.Util.transform(vp.transform, it.transform);
+    const h = Math.hypot(t[2], t[3]) || 10 * SC;
+    const st = tc.styles[it.fontName];
+    // 한·중·일 글꼴은 고정폭으로 표시되는 경우가 많아 코드로 오인하지 않게 한다
+    const cjk = /[぀-ヿ㐀-鿿가-힯]/.test(it.str);
+    items.push({side: Math.abs(t[1]) > Math.abs(t[0]), s: it.str, x0: t[4], x1: t[4] + it.width * SC, yb: t[5], y0: t[5] - h, y1: t[5] + h * 0.25, h,
+                mono: !cjk && (!!(st && /mono/i.test(st.fontFamily)) || /mono|courier|consol|code|cmtt/i.test(it.fontName))});
+  }
+  return items;
+}
+
+/** 2단 편집이면 가운데 여백(gutter) x 좌표를 돌려준다. 1단이면 null */
+function findGutter(items, W) {
+  if (items.length < 20) return null;
+  let best = null;
+  for (let x = W * 0.35; x <= W * 0.65; x += 2) {
+    let cross = 0, left = 0, right = 0;
+    for (const it of items) {
+      if (it.x1 <= x) left++; else if (it.x0 >= x) right++; else cross++;
+    }
+    if (!best || cross < best.cross) best = {x, cross, left, right};
+  }
+  const n = items.length;
+  if (best.cross > n * 0.3 || best.left < n * 0.2 || best.right < n * 0.2) return null;
+  return best.x;
+}
+
+/** 줄을 만들고 2단이면 각 줄에 단(col: L 왼쪽, R 오른쪽, F 전폭)을 붙인다. 결과는 y 순 */
+function splitColumns(items, W) {
+  const gx = findGutter(items, W);
+  if (gx == null) return {gx, lines: toLines(items).map(l => (l.col = 'F', l))};
+  // 줄 단위로 판단: 가운데를 가로지르는 조각이 있거나, 좌우 조각 사이 틈이 단어 간격 수준이면 전폭 줄
+  const fI = [], lI = [], rI = [];
+  for (const l of toLines(items)) {
+    const L = l.items.filter(it => it.x1 <= gx), R = l.items.filter(it => it.x0 >= gx);
+    const crosses = L.length + R.length < l.items.length;
+    const gap = L.length && R.length ? Math.min(...R.map(it => it.x0)) - Math.max(...L.map(it => it.x1)) : Infinity;
+    if (crosses || gap < l.h * 0.9) fI.push(...l.items);
+    else { lI.push(...L); rI.push(...R); }
+  }
+  const tag = (ls, c) => ls.map(l => (l.col = c, l));
+  const lines = [...tag(toLines(fI), 'F'), ...tag(toLines(lI), 'L'), ...tag(toLines(rI), 'R')].sort((a, b) => a.y0 - b.y0);
+  return {gx, lines};
+}
+
+/** 상자(x0..x1)가 어느 단에 속하는지 */
+function colOfBox(x0, x1, gx) {
+  if (gx == null) return 'F';
+  const tol = 6 * SC;
+  if (x1 <= gx + tol) return 'L';
+  if (x0 >= gx - tol) return 'R';
+  return 'F';
+}
+
+/** 읽는 순서: 전폭 요소 사이 구간마다 왼쪽 단 전체 → 오른쪽 단 전체. key(o)는 세로 위치 */
+function orderByColumns(objs, key) {
+  const by = (a, b) => key(a) - key(b);
+  const full = objs.filter(o => o.col === 'F').sort(by);
+  const left = objs.filter(o => o.col === 'L').sort(by), right = objs.filter(o => o.col === 'R').sort(by);
+  const out = [];
+  let top = -Infinity;
+  for (const f of [...full, null]) {
+    const bottom = f ? key(f) : Infinity;
+    const inSeg = o => key(o) >= top && key(o) < bottom;
+    out.push(...left.filter(inSeg), ...right.filter(inSeg));
+    if (f) out.push(f);
+    top = bottom;
+  }
+  return out;
+}
+
+function toReadingLines(items, W) {
+  const {gx, lines} = splitColumns(items, W);
+  return gx == null ? lines : orderByColumns(lines, l => l.y0);
+}
+
+const lineEvent = (l, H) => ({y: l.y0, col: l.col || 'F', kind: 'line', text: l.text, h: l.h, hm: l.hm || l.h, x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, mono: l.mono,
+                              edge: l.y0 < H * 0.12 || l.y1 > H * 0.88});
+
+/** 그림 추출 없이 글자만으로 줄 이벤트를 만든다 (빠른 읽기용) */
+async function textPageEvents(doc, n) {
+  const page = await doc.getPage(n);
+  await findTurn(page);
+  const vp = uprightView(page, SC);
+  const W = Math.ceil(vp.width), H = Math.ceil(vp.height);
+  const tc = await page.getTextContent();
+  const evs = toReadingLines(textItemsOf(tc, vp), W).map(l => lineEvent(l, H));
+  page.cleanup();
+  return evs;
+}
+
+/** 옆으로 눕혀 넣은 쪽의 큰 표: 칸 글자를 풀어 쓰면 뒤섞이므로 설명글을 뺀 전체를 그림 하나로 만든다 */
+function turnedTable(lines, comps) {
+  if (!lines.length) return null;
+  const pad = 6 * SC, ci = lines.findIndex(l => CAP.test(l.text));
+  let capLines = [];
+  if (ci >= 0) {
+    capLines = [lines[ci]];
+    for (const l of lines.slice(ci + 1)) { const p = capLines[capLines.length - 1]; if (l.y0 - p.y1 > p.h * 0.9) break; capLines.push(l); }
+  }
+  const above = ci >= 0 ? lines.slice(0, ci) : lines, below = ci >= 0 ? lines.slice(ci + capLines.length) : [];
+  const body = above.length >= below.length ? above : below;
+  if (!body.length) return null;
+  const box = {x0: Math.min(...body.map(l => l.x0)), x1: Math.max(...body.map(l => l.x1)), y0: Math.min(...body.map(l => l.y0)), y1: Math.max(...body.map(l => l.y1))};
+  const near = {x0: box.x0 - pad * 2, x1: box.x1 + pad * 2, y0: box.y0 - pad * 2, y1: box.y1 + pad * 2};
+  for (const c of comps) {   // 표의 가로줄·테두리까지 (쪽 가장자리의 장식 줄은 빼고)
+    if (c.x0 < near.x0 || c.x1 > near.x1 || c.y0 < near.y0 || c.y1 > near.y1) continue;
+    box.x0 = Math.min(box.x0, c.x0); box.x1 = Math.max(box.x1, c.x1); box.y0 = Math.min(box.y0, c.y0); box.y1 = Math.max(box.y1, c.y1);
+  }
+  box.x0 = Math.max(0, box.x0 - pad); box.y0 = Math.max(0, box.y0 - pad); box.x1 += pad; box.y1 += pad;
+  return {fig: {box, cap: capLines.map(l => l.text).join(' '), portrait: false}, used: [...body, ...capLines]};
+}
+
+async function analyzePage(n) {
+  const page = await S.doc.getPage(n);
+  await findTurn(page);
+  const vp = uprightView(page, SC);
+  const W = Math.ceil(vp.width), H = Math.ceil(vp.height);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d', {willReadFrequently: true});
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  await page.render({canvasContext: ctx, viewport: vp}).promise;
+  if (n === 1) showCover(cv);
+  const tc = await page.getTextContent();
+  const px = ctx.getImageData(0, 0, W, H).data;
+  let items = textItemsOf(tc, vp);
+  if (needsOcr(items, px)) {
+    setStatus(`글자 정보가 없는 쪽이라 글자를 인식하는 중… ${n} / ${S.doc.numPages}페이지`);
+    try { items = await ocrItems(page); S.ocrPages++; }
+    catch (e) { S.ocrError = String(e && e.message || e); console.warn('글자 인식 실패:', n, e); }
+  }
+  if (page.turn) items = items.filter(it => !it.side);   // 돌려 세운 쪽에서 옆으로 선 글자는 머리말·쪽번호다
+  const mask = new Uint8Array(W * H);
+  for (const it of items) {
+    const x0 = Math.max(0, Math.floor(it.x0 - 1)), x1 = Math.min(W, Math.ceil(it.x1 + 1));
+    const y0 = Math.max(0, Math.floor(it.y0 - 1)), y1 = Math.min(H, Math.ceil(it.y1 + 1));
+    for (let y = y0; y < y1; y++) mask.fill(1, y * W + x0, y * W + x1);
+  }
+  const ink = i => { const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2]; return (r + g + b) / 3 < 240 || Math.max(r, g, b) - Math.min(r, g, b) > 25; };
+  const {gx, lines} = page.turn ? {gx: null, lines: toLines(items).map(l => (l.col = 'F', l))} : splitColumns(items, W);
+  const bodyH = median(lines.flatMap(l => Array(Math.min(l.text.length, 200)).fill(l.hm || l.h)));
+  const used = new Set(), events = [];
+  const figs = [];
+  const pageArea = W * H;
+  const allComps = inkComponents(W, H, mask, ink);
+  // 사이에 캡션이나 본문 줄(긴 줄)이 있는 조각끼리는 합치지 않는다 (위아래 그림·표가 본문을 삼키는 문제)
+  const turned = page.turn ? turnedTable(lines, allComps) : null;
+  if (turned) { turned.used.forEach(l => used.add(l)); figs.push({...turned.fig, wide: true, colW: W}); }
+  const barriers = lines.filter(l => CAP.test(l.text) || l.text.length >= 35);
+  let comps = mergeComponents(allComps.filter(c => c.area >= 400), 10 * SC, gx, barriers);
+  // 래스터 그림 속 축 숫자·범례 글자처럼 작은 조각은 바로 옆 그림에 붙인다 (빼면 그림 가장자리 라벨이 잘린다)
+  attachSmallComponents(comps, allComps.filter(c => c.area < 400), 6 * SC, gx);
+  comps = comps.filter(c => (c.x1 - c.x0 + 1) * (c.y1 - c.y0 + 1) < pageArea * 0.72);
+  comps.sort((a, b) => a.y0 - b.y0);
+  if (turned) comps = [];
+  for (const comp of comps) {
+    const box = {x0: comp.x0, x1: comp.x1, y0: comp.y0, y1: comp.y1};
+    if (box.x1 - box.x0 < 8 * SC || box.y1 - box.y0 < 8 * SC) continue;
+    let tot = 0, grey = 0;
+    for (let y = box.y0; y <= box.y1; y++) for (let x = box.x0; x <= box.x1; x++) {
+      const i = y * W + x; if (mask[i] || !ink(i)) continue;
+      const r = px[i * 4], g = px[i * 4 + 1], bl = px[i * 4 + 2];
+      tot++;
+      if (Math.max(r, g, bl) - Math.min(r, g, bl) < 15 && (r + g + bl) / 3 >= 195) grey++;
+    }
+    if (tot < 400) continue;
+    growBoxWithLabels(box, lines, bodyH, gx, H);
+    const inside = lines.filter(l => l.x1 > box.x0 && l.x0 < box.x1 && (
+      (l.y0 + l.h * 0.3 >= box.y0 - 2 && l.y1 - l.h * 0.3 <= box.y1 + 2) ||
+      (l.text.length < 40 && !CAP.test(l.text) && l.y1 <= box.y0 + 2 && box.y0 - l.y1 < 14 * SC && l.x0 >= box.x0 - 10 * SC)));   // 그림 위쪽 라벨
+    // 캡션: 같은 가로 범위에서 그림 바로 아래(없으면 바로 위)에 있는 "Fig./그림/표 N" 줄. 여러 줄이면 이어 붙인다
+    const overlapX = l => l.x1 > box.x0 && l.x0 < box.x1;
+    let capLines = [];
+    const below = lines.filter(l => !inside.includes(l) && overlapX(l) && l.y0 >= box.y1 - 2 && l.y0 - box.y1 <= 28 * SC);
+    let first = below.find(l => CAP.test(l.text) || CAPCODE.test(l.text));
+    if (first && below.indexOf(first) > 1) first = null;   // 캡션은 그림 바로 아래 한두 줄 안에 있어야 함
+    if (!first) {
+      const above = lines.filter(l => !inside.includes(l) && overlapX(l) && l.y1 <= box.y0 + 2 && box.y0 - l.y1 <= 20 * SC);
+      const a = above[above.length - 1];
+      if (a && (CAP.test(a.text) || CAPCODE.test(a.text))) first = a;
+    }
+    if (first) {
+      capLines = [first];
+      // 같은 단에서 바로 아래 이어지는 줄만 붙인다 (옆 단 줄은 제외)
+      while (capLines.length < 5) {
+        const p = capLines[capLines.length - 1];
+        const nx = lines.find(l => !capLines.includes(l) && !inside.includes(l) && l.y0 > p.y0 && l.y0 - p.y1 < p.h * 0.9 && l.x1 > p.x0 && l.x0 < p.x1);
+        if (!nx || CAP.test(nx.text)) break;
+        capLines.push(nx);
+        if (/[.:]$/.test(nx.text) && nx.x1 - nx.x0 < (p.x1 - p.x0) * 0.8) break;   // 짧게 끝난 줄이면 캡션 끝
+      }
+    }
+    const cap = capLines.map(l => l.text).join(' ');
+    const margin = 5 * SC;
+    const isCode = CAPCODE.test(cap) || (!CAP.test(cap) && inside.length > 0 && grey / tot > 0.8);
+    if (isCode) {
+      if (!inside.length) continue;
+      inside.forEach(l => used.add(l));
+      const col = colOfBox(box.x0, box.x1, gx);
+      events.push({y: box.y0, col, kind: 'code', text: inside.map(l => l.text).join('\n')});
+      if (CAPCODE.test(cap)) { capLines.forEach(l => used.add(l)); events.push({y: box.y1, col, kind: 'cap', text: cap}); }
+      continue;
+    }
+    inside.filter(l => lineInBox(l, box, margin)).forEach(l => used.add(l));
+    capLines.forEach(l => used.add(l));
+    const pad = 4 * SC;
+    box.x0 = Math.max(0, box.x0 - pad); box.y0 = Math.max(0, box.y0 - pad); box.x1 = Math.min(W, box.x1 + pad); box.y1 = Math.min(H, box.y1 + pad);
+    const bw = box.x1 - box.x0, bh = box.y1 - box.y0;
+    // 2단 페이지에서는 "그림이 들어 있는 단"의 폭을 기준으로 본다 (페이지 폭 기준이면 단 폭 그림이 전부 작게 잘못 분류됨)
+    const col = colOfBox(box.x0, box.x1, gx);
+    const colW = gx == null || col === 'F' ? W : (col === 'L' ? gx : W - gx);
+    const portrait = bw / colW < 0.45 && bh / H < 0.38 && bh >= bw * 0.65;
+    figs.push({box, cap, portrait, colW});
+  }
+  if (figs.length) {
+    const hv = uprightView(page, HI);
+    const hc = document.createElement('canvas'); hc.width = Math.ceil(hv.width); hc.height = Math.ceil(hv.height);
+    const hx = hc.getContext('2d'); hx.fillStyle = '#fff'; hx.fillRect(0, 0, hc.width, hc.height);
+    await page.render({canvasContext: hx, viewport: hv}).promise;
+    const k = HI / SC;
+    for (const f of figs) {
+      const w = Math.round((f.box.x1 - f.box.x0) * k), h = Math.round((f.box.y1 - f.box.y0) * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(hc, f.box.x0 * k, f.box.y0 * k, w, h, 0, 0, w, h);
+      const boxW = f.box.x1 - f.box.x0, boxH = f.box.y1 - f.box.y0;
+      S.figs.push({n: S.figs.length + 1, page: n, cap: f.cap, url: c.toDataURL('image/jpeg', 0.9), boxW, boxH, pageW: W, pageH: H, colW: f.colW || W, portrait: !!f.portrait, wide: !!f.wide});
+      events.push({y: f.box.y0, col: colOfBox(f.box.x0, f.box.x1, gx), kind: 'fig', n: S.figs.length, cap: f.cap});
+    }
+    hc.width = hc.height = 0;
+  }
+  for (const l of lines) {
+    if (used.has(l)) continue;
+    events.push(lineEvent(l, H));
+  }
+  cv.width = cv.height = 0;
+  page.cleanup();
+  return gx == null ? events.sort((a, b) => a.y - b.y) : orderByColumns(events, e => e.y);
+}
+
+/* ---------- 문단·제목 만들기 ---------- */
+function buildBlocks(pages) {
+  // 머리말·쪽번호: 페이지 위/아래 끝에서 여러 페이지에 반복되는 줄, 숫자만 있는 줄
+  const keyOf = t => t.replace(/\d+/g, '#').replace(/\s+/g, ' ').toLowerCase();
+  const cnt = {};
+  pages.forEach(evs => new Set(evs.filter(e => e.kind === 'line' && e.edge).map(e => keyOf(e.text))).forEach(k => cnt[k] = (cnt[k] || 0) + 1));
+  const rep = Math.max(3, pages.length * 0.25);
+  pages = pages.map(evs => evs.filter(e => !(e.kind === 'line' && e.edge &&
+    (cnt[keyOf(e.text)] >= rep || /^[#\s]+$/.test(keyOf(e.text)) || /^[ivxlc]+$/i.test(e.text)) && e.text.length < 120)));
+  // 고정폭 글꼴 줄이 이어지면 코드 블록
+  pages = pages.map(evs => {
+    const out = [];
+    for (const e of evs) {
+      const last0 = out[out.length - 1];
+      const cont = last0 && last0.kind === 'code' && last0.open && e.kind === 'line' && e.text.length <= 16 && /^\d+(\s|$)/.test(e.text);
+      if (e.kind === 'line' && (e.mono || cont)) {
+        const last = out[out.length - 1];
+        if (last && last.kind === 'code' && last.open) { last.text += '\n' + e.text; continue; }
+        out.push({y: e.y, kind: 'code', text: e.text, open: true});
+      } else { const last = out[out.length - 1]; if (last && last.open) last.open = false; out.push(e); }
+    }
+    return out;
+  });
+  const all = pages.flat().filter(e => e.kind === 'line');
+  const body = median(all.flatMap(l => Array(Math.min(l.text.length, 200)).fill(Math.round(l.h * 10) / 10)));
+  const width = median(all.filter(l => Math.abs(l.h - body) < body * 0.1).map(l => l.x1 - l.x0)) || 300;
+  const blocks = []; let cur = null, refs = false;
+  const close = () => { if (cur) blocks.push(cur); cur = null; };
+  const ends = t => /[.!?:;。"”')\]]$/.test(t);
+  let lastPg = 0;
+  const tag = () => {   // 방금까지 만든 블록에 시작한 쪽을 적는다 (쪽을 넘어 이어지는 문단은 시작한 쪽에 통째로 둔다)
+    for (let i = blocks.length - 1; i >= 0 && blocks[i].pg === undefined; i--) blocks[i].pg = lastPg;
+    if (cur && cur.pg === undefined) cur.pg = lastPg;
+  };
+  for (const [pg, evs] of pages.entries()) {
+    let prev = null;
+    for (const e of evs) {
+      tag(); lastPg = pg;
+      if (e.kind === 'fig') { close(); blocks.push({t: 'fig', n: e.n, src: e.cap}); prev = null; continue; }
+      if (e.kind === 'code') { close(); blocks.push({t: 'code', src: e.text}); prev = null; continue; }
+      if (e.kind === 'cap') { close(); blocks.push({t: 'cap', src: e.text}); prev = null; continue; }
+      const text = e.text;
+      // 본문 문장("Fig. 18 shows ...")과 구분: 캡션은 번호 뒤에 마침표·콜론이 오거나 번호로 끝난다
+      if ((CAP.test(text) || CAPCODE.test(text)) && /^\s*\S+\.?\s*\d+(\s*$|[.:)>\]〉])/.test(text)) { close(); cur = {t: 'cap', src: text}; prev = e; continue; }
+      const num = text.match(/^(\d{1,2}(?:\.\d{1,2}){0,3})\.?\s+[A-Z가-힯぀-ヿ一-鿿]/);
+      const big = e.h >= body * 1.15;
+      const isHead = text.length < 90 && !/[,;-]$/.test(text) && !ends(text) &&
+        (big || (num && (e.h >= body * 1.02 || num[1].includes('.'))));
+      const caps = /[A-Z]{3}/.test(text) && !/[a-z]/.test(text);
+      if (!isHead && !refs && (e.x1 - e.x0 < width * 0.85 || caps) && text.length < 80 && !/[,;.]$/.test(text)
+          && ((/^[IVX]{1,5}\.\s+[A-Z]/.test(text) && caps) || (/^[A-Z]\.\s+[A-Z][a-z]/.test(text) && !/,|\band\b.*\d{4}/.test(text) && e.x1 - e.x0 < width * 0.85 && (!prev || ends(prev.text) || (cur && cur.t === 'h'))))) {
+        close();
+        cur = {t: 'h', lv: caps ? 1 : 2, src: text, keep: refs, caps};
+        prev = e; continue;
+      }
+      if (!isHead && caps && cur && cur.caps && prev && e.y0 - prev.y1 < e.h * 0.8) { cur.src += ' ' + text; prev = e; continue; }
+      if (isHead) {
+        const lv = num ? Math.min(num[1].split('.').length, 3) : (e.h >= body * 1.6 ? 1 : e.h >= body * 1.3 ? 2 : 3);
+        if (cur && cur.t === 'h' && prev && e.y0 - prev.y1 < e.h * 0.8) { cur.src += ' ' + text; prev = e; continue; }
+        close();
+        refs = /^(\d+\s+)?(References|Bibliography|Works Cited|참고문헌)$/i.test(text) ? true : (lv === 1 ? false : refs);
+        cur = {t: 'h', lv, src: text, keep: refs};
+        prev = e; continue;
+      }
+      const bullet = BULLET.test(text);
+      let newPara = !cur || (cur.t !== 'p' && cur.t !== 'li' && cur.t !== 'cap') || bullet;
+      if (!newPara && prev) {
+        const gap = e.y0 - prev.y1;
+        if (gap > body * 0.9) newPara = true;
+        else if (prev.x1 - prev.x0 < width * 0.72 && ends(prev.text)) newPara = true;
+        else if (/^([a-z]|[ivx]{1,4})[.)]\s+[A-Z]/.test(text) && ends(prev.text)) newPara = true;   // "d. Use …" 같은 글자 번호 항목
+      }
+      if (!newPara && !prev && cur && ends(cur.src)) newPara = true;   // 페이지가 바뀌었는데 문장이 끝났으면 새 문단
+      if (newPara) { close(); const dot = bullet && !/^\(?\d/.test(text); cur = {t: dot ? 'li' : 'p', src: dot ? text.replace(BULLET, '') : text, keep: refs}; }
+      else cur.src = /[A-Za-z]-$/.test(cur.src) && /^[a-z]/.test(text) ? cur.src.slice(0, -1) + text : cur.src + ' ' + text;
+      prev = e;
+    }
+  }
+  close();
+  tag();
+  return blocks;
+}
+
+/** hooks.onProgress(n, N): 쪽을 읽을 때마다. hooks.aborted(): true 면 중단. 반환: PDF 쪽마다의 HTML 배열 */
+async function prepareDocument(hooks = {}) {
+  if (!window.pdfjsLib) throw new Error('PDF 라이브러리를 불러오지 못했습니다. 새로고침 후 다시 시도하세요.');
+  S.figs = []; S.ocrPages = 0; S.ocrError = '';
+  setStatus('PDF 여는 중…', 2);
+  S.doc = await pdfjsLib.getDocument({data: new Uint8Array(await S.file.arrayBuffer())}).promise;
+  const N = S.doc.numPages;
+  const meta = await S.doc.getMetadata().catch(() => null);
+  const metaTitle = meta && meta.info && meta.info.Title;
+  S.title = goodMetaTitle(metaTitle) ? metaTitle.trim() : '';
+  S.range = [1, N];
+  const pages = [];
+  for (let n = 1; n <= N; n++) {
+    if (hooks.aborted && hooks.aborted()) throw new Error('읽기 탭이 닫혀 중단했습니다.');
+    setStatus(`문서 읽는 중… ${n} / ${N}페이지`, (hooks.pctBase ?? 2) + n / N * (hooks.pctSpan ?? 95));
+    try { pages.push(await analyzePage(n)); }
+    catch (e) { console.warn('그림 분석 실패, 글자만 사용:', n, e); pages.push(await textPageEvents(S.doc, n)); }
+    if (n === 1 && !S.title) S.title = guessTitle(pages[0]);
+    if (hooks.onProgress) hooks.onProgress(n, N);
+  }
+  if (!S.title) S.title = S.file.name.replace(/\.pdf$/i, '');
+  S.blocks = buildBlocks(pages);
+  dropTitleBlock();
+  if (!S.blocks.length) S.blocks = [{t: 'p', pg: 0, src: S.ocrError ? `(글자 인식에 실패했습니다: ${S.ocrError})` : '(텍스트를 찾지 못했습니다. 글자 인식으로도 읽을 글자가 없었습니다.)'}];
+  const parts = [];
+  for (let from = 0; from < S.blocks.length;) {
+    let to = from + 1;
+    while (to < S.blocks.length && S.blocks[to].pg === S.blocks[from].pg) to++;
+    parts.push(bookHtmlRange(from, to, from === 0));
+    from = to;
+  }
+  return parts;
+}
+
+let barPct = 0;
+function readBarPct() {
+  const p = parseFloat($('#bar').style.width);
+  return Number.isFinite(p) ? p : barPct;
+}
+function applyBar(pct) {
+  barPct = Math.max(0, Math.min(100, pct));
+  $('#bar').style.width = barPct + '%';
+  setPct(Math.floor(barPct) + '%');
+}
+function resetProgress() {
+  barPct = 0;
+  $('#bar').style.width = '0%';
+  setPct('0%');
+}
+function setStatus(msg, pct, reset = false) {
+  $('#status').textContent = msg;
+  $('#status').classList.remove('err');
+  if (pct != null) {
+    const v = Math.max(0, Math.min(100, pct));
+    applyBar(reset ? v : Math.max(barPct, readBarPct(), v));
+  }
+}
+/* ---------- HTML 내보내기 ---------- */
+const PW = 794, PADX = 70;
+
+function bookHtmlRange(from, to, withCover = false) {
+  const out = []; let inList = false;
+  if (withCover) out.push(htmlCover());
+  for (let i = from; i < to; i++) {
+    const b = S.blocks[i];
+    if (b.t !== 'li' && inList) { out.push('</ul>'); inList = false; }
+    if (b.t === 'h') out.push(`<h${b.lv}>${esc(b.src)}</h${b.lv}>`);
+    else if (b.t === 'p') out.push(`<p>${esc(b.src)}</p>`);
+    else if (b.t === 'li') { if (!inList) { out.push('<ul>'); inList = true; } out.push(`<li>${esc(b.src)}</li>`); }
+    else if (b.t === 'code') out.push(`<pre class="notranslate" translate="no">${esc(b.src)}</pre>`);
+    else if (b.t === 'cap') out.push(`<p class="cap">${esc(b.src)}</p>`);
+    else if (b.t === 'fig') {
+      const f = S.figs[b.n - 1];
+      const cls = f.portrait ? ' class="portrait"' : '';
+      const wstyle = f.portrait && f.boxW ? ` style="max-width:${figDisplayW(f)}px"` : '';
+      out.push(`<figure${cls}${wstyle}>${figImgHtml(f)}${b.src ? `<figcaption>${esc(b.src)}</figcaption>` : ''}</figure>`);
+    }
+  }
+  if (inList) out.push('</ul>');
+  return out.join('\n');
+}
+
+/** 본문 폭 안에서 그림을 그릴 폭(px): 원래 단(또는 페이지) 폭에서 차지하던 비율 그대로 */
+function figDisplayW(f) {
+  const contentW = PW - PADX * 2;
+  const base = f.colW || f.pageW;
+  if (!base || !f.boxW) return contentW;
+  return Math.max(1, Math.min(contentW, Math.round(f.boxW / base * contentW)));
+}
+
+function figImgHtml(f) {
+  const dw = figDisplayW(f);
+  if (f.portrait) return `<img alt="" decoding="async" src="${f.url}" style="width:100%;height:auto;max-width:${dw}px">`;
+  if (f.wide) return `<img alt="" decoding="async" src="${f.url}" style="width:100%;height:auto">`;
+  return `<img alt="" decoding="async" src="${f.url}" style="width:${dw}px;max-width:100%;height:auto">`;
+}
+
+// 표지: 제목만 담은 한 화면짜리 페이지 (원래 양식). 제목은 PDF 제목 정보 → 1쪽 큰 글씨 → 파일 이름 순으로 정한다
+const htmlCover = () => `<section class="cover"><h1 class="ct">${esc(S.title)}</h1><p>PDF pages ${S.range[0]}–${S.range[1]}</p></section>`;
+
+/** 표지에 올린 제목과 같은 첫머리 제목 블록은 본문에서 뺀다 (제목이 두 번 나오지 않게) */
+function dropTitleBlock() {
+  const norm = t => (t || '').toLowerCase().replace(/[^0-9a-z가-힣぀-ヿ一-鿿]/g, '');
+  const T = norm(S.title);
+  if (!T) return;
+  const i = S.blocks.findIndex(b => b.t !== 'fig');
+  if (i >= 0 && i < 3 && S.blocks[i].t === 'h' && norm(S.blocks[i].src) === T) S.blocks.splice(i, 1);
+}
+
+/** PDF 제목 정보가 쓸 만한지 (비었거나 "Microsoft Word - x.docx" 같은 값이면 버린다) */
+function goodMetaTitle(t) {
+  t = (t || '').trim();
+  return t.length >= 4 && !/^(untitled|microsoft (word|powerpoint)|document|제목 없음|slide)/i.test(t)
+    && !/\.(docx?|pdf|pptx?|tex|dvi|hwpx?)$/i.test(t) && !/^[\w-]+$/.test(t);
+}
+
+/** 1쪽에서 가장 큰 글씨 줄들(첫 글자 장식 같은 한두 글자 줄 제외)을 제목으로 본다 */
+function guessTitle(evs) {
+  const ls = (evs || []).filter(e => e.kind === 'line' && e.text.replace(/\s/g, '').length >= 4);
+  if (!ls.length) return '';
+  const mx = Math.max(...ls.map(l => l.hm || l.h));
+  const out = [];
+  for (const l of ls) {
+    if ((l.hm || l.h) >= mx * 0.94) { out.push(l.text); if (out.length >= 4) break; }
+    else if (out.length) break;   // 큰 글씨가 끝나면 거기까지
+  }
+  const t = out.join(' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  // "1 Introduction", "2.1 Method" 같은 번호 붙은 절 제목은 문서 제목이 아니다
+  return /^(\d+(\.\d+)*\.?|[IVX]+\.)\s/.test(t) || /^(abstract|contents|목차|요약)$/i.test(t) ? '' : t;
+}
+
+const EXPORT_CSS = `
+*{box-sizing:border-box}
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100dvh;margin:0;overflow:hidden;background:#fff;color:#000;font:500 18px/1.65 Pretendard,"Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+.vtop,.hint{flex:none}
+.vtop{display:flex;align-items:center;gap:8px;padding:9px 20px;border-bottom:1px solid #e3e3e3}
+.vtop strong{flex:1;min-width:0;font-size:16px;line-height:1.4;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:700 15px/1.2 Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.01em;min-height:44px;padding:0 18px;border:1px solid #c4c4c4;border-radius:8px;background:#fff;color:#000;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){background:#f7f7f7}
+button:disabled{color:#767676;border-color:#d0d0d0;cursor:not-allowed}
+button:focus-visible{outline:3px solid #000;outline-offset:2px}
+.hint{margin:0;padding:12px 20px;background:#ededf7;color:#42479a;font-size:15px;text-align:center}
+.mid{position:relative;flex:1;min-height:0;display:flex}
+#pbt-tocbtn[hidden]{display:none}
+#pbt-tocbtn{margin-right:16px}
+.ic{display:grid;place-items:center;width:48px;padding:0}
+.ic svg,.step svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.step{display:flex;align-items:center;border:1px solid #d2d2d2;border-radius:8px}
+.step button{display:grid;place-items:center;width:44px;min-height:42px;padding:0;border:0;border-radius:7px}
+.step button svg{width:18px;height:18px}
+.vtop .step button:disabled svg{color:#c0c0c0}
+.step span{min-width:26px;display:grid;place-items:center;font-size:16px;line-height:1;font-weight:500;color:#4d4d4d}
+#pbt-tocbtn[aria-expanded=true]{background:#ededf7;color:#5055b1}
+.vtop strong{color:#2b2b2b;font-weight:500}
+.vtop button{border-color:#d2d2d2;color:#404040;font-weight:500;transition:color .15s,background-color .15s}
+.vtop .ic svg,.vtop .step svg{stroke-width:1.8;color:#4d4d4d}
+.vtop #pbt-tocbtn[aria-expanded=true] svg{color:inherit}
+.vtop button:hover:not(:disabled),.vtop button:focus-visible,.vtop button:hover:not(:disabled) svg,.vtop button:focus-visible svg{color:#000}
+main{position:relative;flex:1;min-width:0;overflow-y:auto;outline:none}
+.book{max-width:var(--w,800px);margin:0 auto;padding:0 24px;box-sizing:content-box;font-size:var(--fs,18px)}
+.book section{padding-top:20px}
+.book section:last-child{padding-bottom:72px}
+.toc{flex:none;width:280px;overflow-y:auto;padding:20px 12px 40px;border-right:1px solid #e3e3e3;font-size:14px;line-height:1.45}
+.toc:not(.open){display:none}
+.toc a{display:block;padding:7px 12px;border-radius:6px;color:#595959;text-decoration:none}
+.toc a.l2{padding-left:26px}.toc a.l3{padding-left:40px}
+.toc a:hover{background:#f7f7f7;color:#000}
+.toc a[aria-current]{background:#ededf7;color:#42479a;font-weight:700}
+.toc a:focus-visible{outline:3px solid #000;outline-offset:-3px}
+.book h1,.book h2,.book h3{line-height:1.4;font-weight:700;letter-spacing:-.02em;break-after:avoid}
+.book h1{font-size:1.5em;margin:2em 0 .7em}
+.book h2{font-size:1.25em;margin:1.8em 0 .6em}.book h3{font-size:1.1em;margin:1.6em 0 .5em}
+.book p{margin:0 0 .85em}
+.book p.cap,.book figcaption{font-size:.84em;line-height:1.6;color:#595959}
+.book p.cap{margin:1em 0}
+.book pre{background:#f7f7f7;padding:14px 16px;border-radius:8px;font:.8em/1.55 Consolas,Menlo,monospace;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.book ul{padding-left:1.2em;margin:0 0 1em}.book li{margin-bottom:.4em}
+.book figure{margin:1.8em 0;text-align:center;break-inside:avoid}
+.book figure.portrait{float:left;clear:left;max-width:38%;margin:.3em 1.4em .8em 0}
+.book figure.portrait img{width:100%;height:auto}
+.book figure img{display:block;margin:0 auto;object-fit:contain}
+.book figcaption{margin-top:10px}
+.cover{padding:8px 0 1.4em;margin:0 0 1.6em;border-bottom:1px solid #e3e3e3}
+.book .cover .ct{font-size:1.75em;margin:0 0 .3em;text-wrap:balance}
+.book .cover p{margin:0;color:#595959;font-size:.84em}
+@media(max-width:1100px){.toc{position:absolute;inset:0 auto 0 0;z-index:2;max-width:85vw;background:#fff;box-shadow:0 0 0 100vw rgba(0,0,0,.35)}}   /* 좁은 화면에서는 본문 위에 겹쳐 연다 */
+@media(max-width:760px){.step.wd{display:none}.book{padding:0 18px}}   /* 좁은 화면은 늘 꽉 차게 보여 주므로 조절할 폭이 없다 */
+@media(max-width:600px){.vtop{flex-wrap:wrap;padding:8px 14px}.vtop strong{order:-1;flex:1 0 100%}#pbt-tocbtn{margin-right:0}}
+@media print{.vtop,.hint,.toc{display:none!important}html,body{height:auto}body,.mid{display:block;overflow:visible}main{overflow:visible}.book{max-width:none}}
+`;
+
+const readerKey = () => S.file ? S.file.name + '|' + S.file.size : '';
+function readReaderState() {
+  try {
+    const all = JSON.parse(localStorage.getItem('pbt-read') || '{}'), last = Object.values(all).pop();
+    return all[readerKey()] || (last ? {v: 5, size: last.size, width: last.width, toc: last.toc} : null);   // 처음 여는 책은 마지막에 쓰던 글자 크기·폭으로
+  } catch { return null; }
+}
+const readerTabs = new Set();
+window.addEventListener('message', ev => {
+  const v = ev.data && ev.data.pbtState;
+  if (!v || !readerTabs.has(ev.source)) return;
+  try {
+    const all = JSON.parse(localStorage.getItem('pbt-read') || '{}');
+    delete all[v.key]; all[v.key] = v;
+    for (const k of Object.keys(all).slice(0, -50)) delete all[k];   // 최근 50권만
+    localStorage.setItem('pbt-read', JSON.stringify(all));
+  } catch (e) { /* 저장 못 해도 읽기에는 지장 없음 */ }
+});
+
+function buildReaderHtml(origParts, trParts) {
+  const json = JSON.stringify({orig: origParts, tr: trParts, key: readerKey(), init: readReaderState()}).replace(/</g, '\\u003c');
+  const hint = trParts ? '' : '번역되지 않은 원문입니다. 주소창의 번역 아이콘(또는 우클릭 → 한국어로 번역)을 누르세요.';
+  return `<!DOCTYPE html>
+<html lang="${trParts ? 'ko' : 'en'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(S.title)}</title>
+<style>${readerFontCss}${EXPORT_CSS}</style>
+</head>
+<body>
+<header class="vtop">
+<button type="button" id="pbt-tocbtn" aria-controls="pbt-toc" class="ic" aria-label="목차" title="목차" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+<strong id="pbt-title">${esc(S.title)}</strong>
+<div class="step wd" role="group" aria-label="본문 폭">
+<button type="button" id="pbt-narrow" aria-label="본문 폭 좁게" title="본문 폭 좁게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></span><button type="button" id="pbt-wide" aria-label="본문 폭 넓게" title="본문 폭 넓게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+</div>
+<div class="step" role="group" aria-label="글자 크기">
+<button type="button" id="pbt-small" aria-label="글자 작게" title="글자 작게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span aria-hidden="true">가</span><button type="button" id="pbt-big" aria-label="글자 크게" title="글자 크게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+</div>
+${trParts ? '<button type="button" id="pbt-orig">원문 보기</button>' : ''}
+</header>
+${hint ? `<p class="hint">${hint}</p>` : ''}
+<div class="mid">
+<nav class="toc" id="pbt-toc" aria-label="목차"></nav>
+<main id="pbt-main" tabindex="0" aria-label="본문">
+<article class="book" id="pbt-article"></article>
+</main>
+</div>
+<script type="application/json" id="pbt-data">${json}<\/script>
+<script>
+(function(){
+  try { if (window.opener) window.opener.postMessage({pbtReady: 1}, '*'); } catch (e) {}
+  var data = JSON.parse(document.getElementById('pbt-data').textContent);
+  var $ = function(i){ return document.getElementById('pbt-' + i); };
+  var art = $('article'), main = $('main'), orig = $('orig'), toc = $('toc');
+  // 읽던 자리 = 화면 맨 위에 걸린 문단 번호(at)와 그 문단에서 지나간 비율(off)
+  var showOrig = !data.tr, at = -1, off = 0, fs = 18, width = 800, wantToc = true, timer = 0, blocks = [], heads = [];
+  var st = data.init;   // 새로고침이면 window.name, 번역기에서 다시 열면 번역기가 넘겨준 값
+  try { var ws = JSON.parse(window.name); if (ws.key === data.key) st = ws; } catch (e) {}
+  if (st) { fs = st.size || 18; showOrig = !data.tr || !!st.orig; if (st.v >= 5) { width = st.width || 800; wantToc = st.toc !== false; } if (st.v === 5 && st.key === data.key) { at = st.at; off = st.off || 0; } }
+  function save() {
+    var v = {v: 5, key: data.key, at: at, off: off, size: fs, width: width, toc: wantToc, orig: showOrig};
+    window.name = JSON.stringify(v);
+    try { if (window.opener) window.opener.postMessage({pbtState: v}, '*'); } catch (e) {}
+  }
+  function topOf(el) { return el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop; }
+  function mark() {
+    var t = main.scrollTop; at = -1; off = 0;
+    if (t < 2) return;
+    for (var i = 0; i < blocks.length; i++) {
+      var y = topOf(blocks[i]), h = blocks[i].offsetHeight;
+      if (y + h > t) { at = i; off = h ? (t - y) / h : 0; return; }   // 문단 사이 빈 곳이면 off 는 음수
+    }
+  }
+  function restore() {
+    var b = blocks[at];
+    main.scrollTop = b ? topOf(b) + off * b.offsetHeight : 0;
+    label();
+  }
+  function label() {   // 목차에서 지금 읽는 곳을 표시한다
+    var t = main.scrollTop;
+    var on = -1;
+    for (var k = 0; k < heads.length; k++) if (topOf(heads[k]) <= t + 90) on = k;
+    [].forEach.call(toc.children, function(a, k){
+      if ((k === on) === a.hasAttribute('aria-current')) return;
+      if (k === on) {
+        a.setAttribute('aria-current', 'true');
+        if (a.offsetTop < toc.scrollTop || a.offsetTop + a.offsetHeight > toc.scrollTop + toc.clientHeight) toc.scrollTop = a.offsetTop - toc.clientHeight / 2;
+      } else a.removeAttribute('aria-current');
+    });
+  }
+  function openToc(on) {
+    on = on && !$('tocbtn').hidden;
+    toc.classList.toggle('open', on);
+    $('tocbtn').setAttribute('aria-expanded', on);
+  }
+  $('tocbtn').onclick = function(){
+    var on = !toc.classList.contains('open');
+    mark(); openToc(on); fit(); restore();   // 본문 자리가 옮겨져도 읽던 문단은 그대로
+    if (innerWidth > 1100) { wantToc = on; save(); }
+  };
+  document.querySelector('.mid').addEventListener('pointerdown', function(e){   // 겹쳐 연 목차는 바깥을 누르면 닫힌다
+    if (innerWidth <= 1100 && toc.classList.contains('open') && !toc.contains(e.target)) { e.preventDefault(); openToc(false); }
+  });
+  function fit() {
+    var room = main.clientWidth - 48;
+    art.style.setProperty('--w', width + 'px'); art.style.setProperty('--fs', fs + 'px');
+    $('narrow').disabled = width <= 480; $('wide').disabled = width >= room;
+  }
+  function show() {
+    art.innerHTML = (showOrig ? data.orig : data.tr).map(function(h){ return '<section>' + h + '</section>'; }).join('');
+    blocks = [].filter.call(art.querySelectorAll('h1,h2,h3,p,li,pre,figure'), function(e){ return !e.closest('.cover'); });
+    heads = blocks.filter(function(e){ return /^H/.test(e.tagName); });
+    toc.textContent = '';
+    $('tocbtn').hidden = heads.length < 3;   // 제목이 거의 없는 문서에는 목차를 두지 않는다
+    openToc(innerWidth > 1100 && wantToc);
+    heads.forEach(function(h){
+      var a = document.createElement('a');
+      a.href = '#'; a.className = 'l' + h.tagName[1]; a.textContent = h.textContent;
+      a.onclick = function(e){ e.preventDefault(); if (innerWidth <= 1100) openToc(false); main.scrollTop = topOf(h) - 16; main.focus({preventScroll: true}); };
+      toc.appendChild(a);
+    });
+    if (orig) orig.textContent = showOrig ? '번역 보기' : '원문 보기';
+    fit(); restore();
+    var a0 = at, o0 = off;   // 그림 크기와 글꼴이 정해지면 같은 자리로 다시 맞춘다 (그사이 움직였으면 그대로)
+    Promise.all([].map.call(art.querySelectorAll('img'), function(m){ return m.decode ? m.decode().catch(function(){}) : 0; }).concat(document.fonts ? document.fonts.ready : 0))
+      .then(function(){ if (at === a0 && off === o0) restore(); else label(); });
+  }
+  main.addEventListener('scroll', function(){
+    label(); clearTimeout(timer);
+    timer = setTimeout(function(){ mark(); save(); }, 150);
+  }, {passive: true});
+  if (orig) orig.onclick = function(){ mark(); showOrig = !showOrig; show(); save(); };
+  function change(fn) { mark(); fn(); fit(); restore(); save(); }
+  $('small').onclick = function(){ change(function(){ fs = Math.max(12, fs - 2); }); };
+  $('big').onclick = function(){ change(function(){ fs = Math.min(36, fs + 2); }); };
+  function widen(d) { change(function(){ width = Math.max(480, Math.min(2400, Math.min(width, main.clientWidth - 48) + d)); }); }
+  $('narrow').onclick = function(){ widen(-80); };
+  $('wide').onclick = function(){ widen(80); };
+  document.addEventListener('keydown', function(e){
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'Escape' && toc.classList.contains('open') && innerWidth <= 1100) { openToc(false); return; }
+    if (e.target !== main && /^(Arrow|Page|Home|End)/.test(k)) main.focus({preventScroll: true});   // 나머지는 브라우저의 원래 스크롤
+  });
+  show();
+  main.focus({preventScroll: true});
+  var w0 = main.clientWidth;
+  new ResizeObserver(function(){ if (main.clientWidth !== w0) { w0 = main.clientWidth; fit(); restore(); } else label(); }).observe(main);
+  if (!data.tr) {   // 원문을 Chrome 이 번역하면 글 길이가 바뀐다
+    var mt; new MutationObserver(function(){ clearTimeout(mt); mt = setTimeout(label, 300); }).observe(art, {childList: true, subtree: true, characterData: true});
+  }
+  var tp = document.createElement('template'); tp.innerHTML = (data.tr || data.orig)[0];
+  var ct = tp.content.querySelector('.cover .ct');
+  if (ct) { $('title').textContent = ct.textContent; document.title = ct.textContent; }
+})();
+<\/script>
+</body>
+</html>`;
+}
+
+function openHtmlInBrowser(html) {
+  const w = window.open('', '_blank');
+  if (!w) return false;
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  return true;
+}
+
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 15000);
+}
+
+async function runServerPdfJob() {
+  const fd = new FormData();
+  fd.append('file', S.file);
+  fd.append('src', 'auto');
+  fd.append('tgt', 'ko');
+  const res = await fetch('/api/translate/start', {method: 'POST', body: fd});
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || '서버 오류');
+  const {jobId} = await res.json();
+  S.pdfJobId = jobId;
+  let fails = 0;
+  for (;;) {
+    await sleep(800);
+    let j;
+    try {
+      const st = await fetch('/api/translate/status/' + jobId);
+      if (st.status === 404) throw new Error('서버에서 작업을 찾을 수 없습니다. 서버가 재시작됐을 수 있으니 다시 시도하세요.');
+      if (!st.ok) throw new Error('상태 확인 실패 (HTTP ' + st.status + ')');
+      j = await st.json();
+      fails = 0;
+    } catch (e) {
+      // 일시적인 끊김은 몇 번 재시도, 작업이 사라졌거나 계속 실패하면 중단
+      if (/찾을 수 없습니다/.test(e.message) || ++fails >= 8) throw e;
+      setStatus(`서버 응답 없음, 재시도 중… (${fails})`);
+      continue;
+    }
+    setStatus(j.status || '번역 중…', Math.max(5, Math.min(99, j.pct || 0)));
+    if (j.done) {
+      if (j.error) throw new Error(j.error === 'cancelled' ? '취소됨' : j.error);
+      break;
+    }
+  }
+  const pdfRes = await fetch('/api/translate/result/' + jobId);
+  if (!pdfRes.ok) throw new Error((await pdfRes.json().catch(() => ({}))).error || 'PDF를 받지 못했습니다.');
+  const blob = await pdfRes.blob();
+  const name = (S.file.name.replace(/\.pdf$/i, '') || 'book') + '_ko.pdf';
+  downloadBlob(blob, name);
+  setStatus('번역 PDF 저장됨 — ' + name, 100);
+}
+
+/* ---------- 읽기 + 번역 사전 처리 ---------- */
+/** 파일 자체가 문제라 다시 시도해도 소용없는 오류면 안내 문구를, 아니면 null 을 돌려준다 */
+function badFileMessage(e) {
+  if (e && e.name === 'PasswordException') return 'PDF에 암호가 걸려 있어 열 수 없습니다. 암호를 푼 파일을 골라 주세요.';
+  if (e && e.name === 'InvalidPDFException') return 'PDF가 손상되어 열 수 없습니다. 다른 파일을 골라 주세요.';
+  return null;
+}
+let translatorP = null;
+function getTranslator() {
+  if (!translatorP) translatorP = (async () => {
+    if (!('Translator' in self)) return null;
+    const av = await Translator.availability({sourceLanguage: 'en', targetLanguage: 'ko'});
+    if (av === 'unavailable') return null;
+    return Translator.create({sourceLanguage: 'en', targetLanguage: 'ko',
+      monitor: m => m.addEventListener('downloadprogress', e => setStatus(`번역 모델 내려받는 중… ${Math.round(e.loaded * 100)}%`))});
+  })().catch(e => { console.warn('번역 기능 준비 실패:', e); return null; })
+    .then(t => { if (!t) translatorP = null; return t; });   // 실패하면 다음에 다시 시도할 수 있게 비운다
+  return translatorP;
+}
+
+// 글머리 항목 기호: a.  b)  (c)  i.  iv)  IV.  1.  2.1  2.1.3.  — 번역하면 "라.", "나." 처럼 바뀌므로 떼어 두었다가 그대로 붙인다
+const ROMAN = 'x{0,3}(?:ix|iv|v?i{1,3}|v)|x{1,3}';
+const MARKER = new RegExp(`^\\s*(?:\\(?(?:\\d{1,3}(?:\\.\\d{1,3})*|[A-Za-z]|${ROMAN}|${ROMAN.toUpperCase()})[.)]|\\d{1,3}(?:\\.\\d{1,3})+|\\[\\d{1,3}\\])\\s+(?=\\S)`);
+function splitMarker(text, heading) {
+  const m = text.match(MARKER) || (heading && text.match(/^\s*\d{1,3}\s+(?=\S)/));   // 제목은 "2 Background" 처럼 점 없는 번호도
+  return m ? [m[0].trim() + ' ', text.slice(m[0].length)] : ['', text];
+}
+
+/** 읽기 부분(HTML 문자열들)의 글을 한국어로 바꾼다. 그림·코드(pre)는 그대로 */
+async function translateParts(parts, tr, token, onStep) {
+  const tpls = parts.map(h => { const t = document.createElement('template'); t.innerHTML = h; return t; });
+  const els = tpls.flatMap(t => [...t.content.querySelectorAll('h1,h2,h3,p,li,figcaption')]
+    .filter(e => !e.closest('pre') && e.textContent.trim() && !e.querySelector('p,li,figure')));
+  let done = 0, i = 0;
+  const memo = new Map();
+  const once = text => { if (!memo.has(text)) memo.set(text, tr.translate(text)); return memo.get(text); };
+  const worker = async () => {
+    while (i < els.length) {
+      if (token !== S.prepToken) return;
+      const el = els[i++], [mark, text] = splitMarker(el.textContent, /^H\d$/.test(el.tagName));
+      // 숫자·기호뿐이면 번역할 것이 없고, "[9] A. Vosughi, …" 같은 참고문헌은 저자 이름이 망가지지 않게 원문으로 둔다
+      const ref = /^\[/.test(mark) && /^[A-Z]\.[\s-]/.test(text);
+      if (!ref && /\p{L}{2}/u.test(text)) {
+        try { el.textContent = mark + await once(text); } catch (e) { S.trFailed++; /* 실패한 문단은 원문 유지 */ }
+      }
+      onStep(++done, els.length);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  return tpls.map(t => t.innerHTML);
+}
+
+/** 준비되면 표지("눌러서 읽기")로 연다. 문제가 있을 때만 text 로 버튼을 보인다 */
+function setOpenBtn(text, ready) {
+  const oc = document.getElementById('openChrome');
+  oc.textContent = text;
+  oc.disabled = !ready;
+  uiShow(oc, !!text);
+  $('#coverBtn').disabled = !ready || !S.reader;
+}
+
+// 번역 결과를 이 PC 의 브라우저에 보관해(최근 10개) 같은 PDF 를 다시 올리면 바로 연다. 저장이 안 되면 그냥 새로 번역한다
+const cacheKey = f => ['v1', f.name, f.size, f.lastModified].join('|');
+function cacheRun(mode, fn) {
+  return new Promise((res, rej) => {
+    const o = indexedDB.open('pdf-translator', 6);
+    o.onupgradeneeded = () => {
+      if (o.result.objectStoreNames.contains('books')) o.result.deleteObjectStore('books');
+      o.result.createObjectStore('books', {keyPath: 'key'}).createIndex('at', 'at');
+    };
+    o.onerror = () => rej(o.error);
+    o.onsuccess = () => {
+      const db = o.result, tx = db.transaction('books', mode);
+      const out = fn(tx.objectStore('books'));
+      tx.oncomplete = () => { db.close(); res(out && out.result); };
+      tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); };
+    };
+  });
+}
+const cacheGet = f => cacheRun('readonly', st => st.get(cacheKey(f))).catch(() => null);
+const cachePut = (f, book) => cacheRun('readwrite', st => {
+  st.put({...book, key: cacheKey(f), at: Date.now()});
+  let kept = 0;
+  st.index('at').openKeyCursor(null, 'prev').onsuccess = ev => {
+    const c = ev.target.result;
+    if (!c) return;
+    if (++kept > 10) st.delete(c.primaryKey);
+    c.continue();
+  };
+}).catch(e => console.warn('번역 결과 보관 실패:', e));
+
+/** 번역본이 준비된 화면으로 바꾼다 (방금 번역했거나, 보관해 둔 것이거나) */
+function showReady(book) {
+  S.title = book.title;
+  S.reader = () => buildReaderHtml(book.orig, book.ko);   // 열 때마다 읽던 자리를 새로 넣는다
+  S.koParts = book.ko;
+  setSaveBtn();
+  setNotice([book.ocrError && `일부 쪽은 글자를 인식하지 못했습니다. (${book.ocrError})`,
+    !book.ocrError && book.ocrPages && `이 PDF는 ${book.ocrPages}개 쪽에 글자 정보가 없어 글자 인식으로 읽었습니다. 오타가 있을 수 있습니다.`,
+    book.failed && `${book.failed}개 문단은 번역하지 못해 영어 그대로 두었습니다.`].filter(Boolean).join(' '));
+  $('#fpages').textContent = book.pages + '쪽';
+  setStatus('', 100);
+  setPct('완료', 'done');
+  $('#bookTitle').textContent = book.title;
+  showKoTitle(book.ko[0]);
+  setOpenBtn('', true);
+}
+async function showSavedCover(url) {
+  const img = new Image(); img.src = url;
+  await img.decode();
+  const c = $('#coverPage'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext('2d').drawImage(img, 0, 0);
+  uiShow(c, true);
+}
+
+async function prepareForReading() {
+  const token = ++S.prepToken;
+  S.reader = null; S.koParts = null; S.badFile = false; setSaveBtn(); S.prepBusy = true;
+  S.trFailed = 0;
+  resetProgress();
+  setOpenBtn('', false);
+  const file = S.file;
+  try {
+    const saved = await cacheGet(file);
+    if (token !== S.prepToken) return;
+    if (saved) {
+      await showSavedCover(saved.cover).catch(() => {});
+      if (token === S.prepToken) showReady(saved);
+      return;
+    }
+    if (!window.pdfjsLib) throw new Error('PDF 라이브러리를 불러오지 못했습니다. 새로고침(Ctrl+F5) 후 다시 시도하세요.');
+    setStatus('번역 기능 확인 중…', 1, true);
+    const tr = await getTranslator();
+    if (token !== S.prepToken) return;
+    const readSpan = tr ? 33 : 97;
+    const orig = await prepareDocument({
+      pctBase: 2, pctSpan: readSpan - 2,
+      aborted: () => token !== S.prepToken,
+      onProgress: (n, N) => { if (n === 1) { $('#fpages').textContent = N + '쪽'; if (S.title) $('#bookTitle').textContent = S.title; } },
+    });
+    if (token !== S.prepToken) return;
+    let ko = null;
+    if (tr) {
+      ko = await translateParts(orig, tr, token, (d, t) => {
+        setStatus(`한국어로 번역 중… ${d} / ${t}`, readSpan + d / t * (99 - readSpan));
+      });
+      if (token !== S.prepToken) return;
+    }
+    if (ko) {
+      const book = {orig, ko, title: S.title, pages: S.range[1], ocrPages: S.ocrPages, ocrError: S.ocrError, failed: S.trFailed,
+                    cover: $('#coverPage').toDataURL('image/jpeg', 0.85)};
+      showReady(book);
+      if (!book.failed && !book.ocrError) cachePut(file, book);   // 온전한 결과만 보관한다
+      return;
+    }
+    // 번역 기능이 있는데 준비에 실패했으면(첫 모델 내려받기 등) 다시 시도, 아예 없는 브라우저면 원문이라도 연다
+    const canRetry = 'Translator' in self;
+    S.reader = canRetry ? null : () => buildReaderHtml(orig, null);
+    setStatus(canRetry ? '번역 기능을 준비하지 못했습니다. "다시 시도"를 눌러 주세요.'
+                       : '이 브라우저는 자동 번역을 지원하지 않습니다. 최신 Chrome에서 열어 주세요.', 100);
+    $('#status').classList.add('err');
+    setPct('번역 안 됨', 'err');
+    setOpenBtn(canRetry ? '다시 시도' : '원문 열기', true);
+  } catch (e) {
+    if (token !== S.prepToken) return;
+    const bad = badFileMessage(e);
+    S.badFile = !!bad;
+    $('#main').classList.toggle('bad', !!bad);
+    setStatus(bad || `번역하지 못했습니다. "다시 시도"를 눌러 주세요. (${e && e.message || e})`, 0, true);
+    $('#status').classList.add('err');
+    setPct(bad ? '열 수 없음' : '번역 안 됨', 'err');
+    uiShow('again', !bad);   // 같은 일을 하는 버튼이 둘이 되지 않게
+    setOpenBtn(bad ? '다른 PDF 고르기' : '다시 시도', true);
+  } finally {
+    if (token === S.prepToken) {
+      S.prepBusy = false;
+      if (S.doc) { S.doc.destroy(); S.doc = null; }
+    }
+  }
+}
+
+$('#coverBtn').addEventListener('click', () => openReader());
+$('#openChrome').addEventListener('click', () => openReader());
+async function openReader() {
+  if (S.chromeLock || S.prepBusy) return;
+  if (!S.file) {
+    setStatus('먼저 위에서 PDF 파일을 선택하세요.');
+    $('#pick').click();
+    return;
+  }
+  if (S.badFile) { $('#pick').click(); return; }
+  if (!S.reader) { uiShow('again', true); prepareForReading(); return; }   // 실패 후 "다시 시도"
+  S.chromeLock = true;
+  // 팝업 차단을 피하려고 클릭 순간에 탭을 연다.
+  const w = window.open('', '_blank');
+  if (!w) {
+    S.chromeLock = false;
+    setStatus('팝업이 막혔습니다. 주소창에서 팝업을 허용한 뒤 다시 누르세요.');
+    return;
+  }
+  readerTabs.add(w);
+  const html = S.reader();
+  try {
+    // 1순위: blob: 주소(새로고침해도 유지). Chrome 이 file:// 에서 이 이동을 막으면 탭이 멈추므로,
+    // 읽기 탭이 뜬다는 신호(postMessage)가 2.5초 안에 안 오면 문서를 직접 써 넣는다.
+    const ready = new Promise(res => {
+      const on = ev => { if (ev.source === w && ev.data && ev.data.pbtReady) { window.removeEventListener('message', on); res(true); } };
+      window.addEventListener('message', on);
+      setTimeout(() => { window.removeEventListener('message', on); res(false); }, 2500);
+    });
+    try { w.location.replace(URL.createObjectURL(new Blob([html], {type: 'text/html;charset=utf-8'}))); } catch (e) {}
+    if (!(await ready)) { w.document.open(); w.document.write(html); w.document.close(); }
+    setStatus('새 탭에서 번역본을 열었습니다.');
+  } catch (e) {
+    setStatus('탭을 열지 못했습니다: ' + (e && e.message || e), 0, true);
+    try { w.close(); } catch {}
+  } finally {
+    S.chromeLock = false;
+  }
+}
+
+/* ---------- 번역본을 PDF 로 저장 (글자를 선택·검색할 수 있는 PDF) ---------- */
+function setSaveBtn(busy) {
+  const b = document.getElementById('savePdf');
+  b.disabled = !!busy || !S.koParts;
+  b.textContent = busy ? 'PDF 만드는 중…' : '번역본 PDF 저장';
+  b.classList.toggle('hot', !!S.koParts);
+  b.classList.toggle('ghost', !S.koParts);
+}
+
+let pdfFontsP = null;
+function loadPdfFonts() {
+  if (!pdfFontsP) {
+    pdfFontsP = (async () => {
+      if (!window.jspdf) await assetScript('jspdf.umd.min.js');
+      const b64 = async name => toBase64(await assetBytes(name));
+      return {normal: await b64('NanumGothic-Regular.ttf'), bold: await b64('NanumGothic-Bold.ttf')};
+    })();
+    pdfFontsP.catch(() => { pdfFontsP = null; });
+  }
+  return pdfFontsP;
+}
+
+async function buildKoPdf(parts) {
+  const fonts = await loadPdfFonts();
+  const doc = new window.jspdf.jsPDF({unit: 'pt', format: 'a4', compress: true});
+  for (const st of ['normal', 'bold']) { doc.addFileToVFS(st + '.ttf', fonts[st]); doc.addFont(st + '.ttf', 'NG', st); }
+  const PGW = doc.internal.pageSize.getWidth(), PGH = doc.internal.pageSize.getHeight();
+  const M = 56, CW = PGW - M * 2, BOT = PGH - 60;
+  let y = M, style = 'normal', size = 10.5, meta = null;
+  const font = (st, sz, color = 17) => { style = st; size = sz; doc.setFont('NG', st); doc.setFontSize(sz); doc.setTextColor(color); meta = doc.getFont().metadata; };
+  const newPage = () => { doc.addPage(); y = M; };
+  // 글꼴에 없는 글자(일부 수식 기호 등)는 화면 글꼴로 그린 작은 그림으로 넣는다 (빈칸이 되지 않게)
+  const has = ch => ch.length === 1 && (ch === ' ' || meta.characterToGlyph(ch.charCodeAt(0)) > 0);
+  const mctx = document.createElement('canvas').getContext('2d');
+  const chW = ch => {
+    if (has(ch)) return meta.widthOfGlyph(meta.characterToGlyph(ch.charCodeAt(0))) * size / 1000;
+    mctx.font = `${style} 100px serif`; return mctx.measureText(ch).width * size / 100;
+  };
+  const textW = t => { let w = 0; for (const c of t) w += chW(c); return w; };
+  const clean = t => t.replace(/[\u200b-\u200d\ufeff\u00ad]/g, '').replace(/[\u00a0\u2000-\u200a\u202f]/g, ' ');
+  const wrap = (t, w) => {
+    const out = []; let line = '', lw = 0;
+    for (const tok of t.match(/\s+|\S+/g) || []) {
+      const tw = textW(tok);
+      if (lw + tw <= w) { line += tok; lw += tw; continue; }
+      if (/^\s/.test(tok)) { out.push(line); line = ''; lw = 0; continue; }
+      if (line.trim()) { out.push(line.trimEnd()); line = ''; lw = 0; }
+      for (const c of tok) {   // 한 줄보다 긴 낱말(주소 등)은 글자 단위로 자른다
+        const cw = chW(c);
+        if (lw + cw > w && line) { out.push(line); line = ''; lw = 0; }
+        line += c; lw += cw;
+      }
+    }
+    if (line.trim()) out.push(line.trimEnd());
+    return out;
+  };
+  const glyphImg = ch => {
+    const c = document.createElement('canvas'), w = Math.max(1, Math.ceil(chW(ch) / size * 64));
+    c.width = w; c.height = 90;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, 90); g.fillStyle = '#111'; g.font = `${style} 64px serif`; g.fillText(ch, 0, 66);
+    return c.toDataURL('image/png');
+  };
+  const drawLine = (t, x, base) => {
+    let run = '', rx = x;
+    const flush = () => { if (run) doc.text(run, rx, base); run = ''; };
+    for (const c of t) {
+      const w = chW(c);
+      if (has(c)) { if (!run) rx = x; run += c; }
+      else { flush(); doc.addImage(glyphImg(c), 'PNG', x, base - size * 66 / 64, w, size * 90 / 64); }
+      x += w;
+    }
+    flush();
+  };
+  const para = (t, {x = M, lh = 1.65, after = 7, align = 'left', bar = false, first = null} = {}) => {
+    const w = CW - (x - M), step = size * lh;
+    wrap(clean(t), w).forEach((ln, i) => {
+      if (y + step > BOT) newPage();
+      if (bar) { doc.setFillColor(187); doc.rect(M, y, 2, step, 'F'); }
+      if (i === 0 && first) drawLine(first, x - 12, y + size * 1.15);
+      drawLine(ln, align === 'center' ? x + (w - textW(ln)) / 2 : x, y + size * 1.15);
+      y += step;
+    });
+    y += after;
+  };
+  const figure = el => {
+    const img = el.querySelector('img'), cap = el.querySelector('figcaption');
+    if (img) {
+      const src = img.getAttribute('src'), p = doc.getImageProperties(src);
+      const css = el.classList.contains('portrait') ? img.style.maxWidth : img.style.width;
+      const dw = /px$/.test(css) ? parseFloat(css) : PW - PADX * 2;
+      let w = Math.min(CW, dw / (PW - PADX * 2) * CW), h = w * p.height / p.width;
+      const maxH = BOT - M - 50;
+      if (h > maxH) { w *= maxH / h; h = maxH; }
+      if (y + h + (cap ? 30 : 0) > BOT) newPage();
+      doc.addImage(src, 'JPEG', M + (CW - w) / 2, y, w, h);
+      y += h + 8;
+    }
+    if (cap) { font('normal', 9, 70); para(cap.textContent, {x: M + 8, bar: true, after: 12}); }
+    else y += 6;
+  };
+  const HS = {H1: 16, H2: 13.5, H3: 12};
+  const tpls = parts.map(h => { const t = document.createElement('template'); t.innerHTML = h; return t; });
+  for (const t of tpls) {
+    for (const el of t.content.children) {
+      if (el.classList.contains('cover')) {
+        font('bold', 24);
+        y = PGH * 0.36;
+        para(el.querySelector('h1').textContent, {align: 'center', lh: 1.4, after: 14});
+        font('normal', 11, 100);
+        para(el.querySelector('p').textContent, {align: 'center'});
+        newPage();
+      } else if (HS[el.tagName]) {
+        if (y > M) y += 8;
+        if (y + 70 > BOT) newPage();   // 제목만 쪽 끝에 남지 않게
+        font('bold', HS[el.tagName]);
+        para(el.textContent, {lh: 1.4, after: 6});
+      } else if (el.tagName === 'UL') {
+        for (const li of el.children) { font('normal', 10.5); para(li.textContent, {x: M + 16, after: 3, first: '•'}); }
+        y += 5;
+      } else if (el.tagName === 'PRE') {
+        font('normal', 8.5);
+        for (const raw of el.textContent.split('\n')) for (const ln of (wrap(clean(raw), CW - 16).length ? wrap(clean(raw), CW - 16) : [''])) {
+          if (y + 13 > BOT) newPage();
+          doc.setFillColor(243); doc.rect(M, y, CW, 13.2, 'F');
+          drawLine(ln, M + 8, y + 9.5); y += 13;
+        }
+        y += 9;
+      } else if (el.tagName === 'FIGURE') figure(el);
+      else if (el.classList.contains('cap')) { font('normal', 9, 70); para(el.textContent, {x: M + 8, bar: true, after: 9}); }
+      else { font('normal', 10.5); para(el.textContent); }
+    }
+    await sleep(0);
+  }
+  const total = doc.getNumberOfPages();
+  for (let i = 2; i <= total; i++) {
+    doc.setPage(i); font('normal', 9, 120);
+    const s = `${i} / ${total}`; doc.text(s, (PGW - textW(s)) / 2, PGH - 30);
+  }
+  const h1 = tpls[0].content.querySelector('.cover h1');
+  doc.setProperties({title: h1 ? h1.textContent : S.title});
+  return doc.output('blob');
+}
+
+$('#savePdf').addEventListener('click', async () => {
+  if (!S.koParts) return;
+  const token = S.prepToken, name = (S.file.name.replace(/\.pdf$/i, '') || 'book') + '_ko.pdf';
+  setSaveBtn(true);
+  setStatus('번역본 PDF 만드는 중…');
+  await sleep(30);
+  try {
+    const blob = await buildKoPdf(S.koParts);
+    downloadBlob(blob, name);
+    if (token === S.prepToken) setStatus('저장했습니다: ' + name);
+  } catch (e) {
+    console.error(e);
+    if (token === S.prepToken) setStatus('PDF를 만들지 못했습니다: ' + (e && e.message || e));
+  } finally { setSaveBtn(); }
+});
+
+$('#makePdf').addEventListener('click', async () => {
+  if (!S.file || !S.serverOk) return;
+  S.busyPdf = true;
+  refreshActionButtons();
+  resetProgress();
+  try {
+    setStatus('서버에서 PDF 번역 시작…', 3);
+    await runServerPdfJob();
+  } catch (e) {
+    setStatus(String(e.message || e), 0, true);
+  } finally {
+    S.pdfJobId = null;
+    S.busyPdf = false;
+    refreshActionButtons();
+  }
+});
+
+$('#cancelPdf').addEventListener('click', async () => {
+  if (!S.pdfJobId) return;
+  $('#cancelPdf').setAttribute('disabled', '');
+  setStatus('취소 요청 중… (진행 중인 번역 묶음이 끝나면 멈춥니다)');
+  try { await fetch('/api/translate/cancel/' + S.pdfJobId, {method: 'POST'}); } catch {}
+});
+
+// 서버를 나중에 켜도 탭으로 돌아오면 "번역 PDF 만들기" 버튼이 나타나게
+window.addEventListener('focus', () => { if (!S.serverOk && location.protocol.startsWith('http')) probeServer(); });
+
+</script>
+</body>
+</html>
