@@ -2,14 +2,17 @@
 """book/index.html 을 파일 하나짜리 HTML 로 묶는다 (lib/·아이콘을 안에 넣음).
 
 결과: ../PDF번역기.html  — 이 파일만 주면 더블클릭으로 바로 열린다.
-사용: python3 build-single.py
+사용: python3 build-single.py            내 PC용 (AI 요약·질문 열쇠 포함)
+      python3 build-single.py --public   배포용 (열쇠 없음 → 요약·질문 버튼이 안 보임), ../dist/pdf-translator.html
 """
 import base64
 import gzip
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-OUT = ROOT.parent / "PDF번역기.html"
+PUBLIC = "--public" in sys.argv
+OUT = ROOT.parent / ("dist/pdf-translator.html" if PUBLIC else "PDF번역기.html")
 
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 pdfjs = (ROOT / "lib/pdf.min.js").read_text(encoding="utf-8")
@@ -39,6 +42,12 @@ html = swap(html,
             "if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(URL.createObjectURL(new Blob("
             "[document.getElementById('pdfjs-worker-src').textContent], {type: 'text/javascript'})));")
 
+token_file = ROOT.parent / ".ai_token"   # server.py 가 처음 켜질 때 만든다
+if not PUBLIC and token_file.exists():
+    html = swap(html, "const AI_TOKEN = '';", f"const AI_TOKEN = '{token_file.read_text().strip()}';")
+elif not PUBLIC:
+    print("주의: .ai_token 이 없어 요약·질문 버튼 없이 만듭니다. server.py 를 한 번 켠 뒤 다시 실행하세요.")
+
 # 필요할 때만 푸는 큰 자료(글자 인식·PDF 저장용): gzip+base64 로 넣고 assetBytes() 가 꺼낸다
 ASSETS = ("tesseract.min.js", "ocr-worker.js", "eng.traineddata.gz",
           "jspdf.umd.min.js", "NanumGothic-Regular.ttf", "NanumGothic-Bold.ttf",
@@ -50,5 +59,6 @@ tags = "\n".join(
 head, tail = html.rsplit("</body>", 1)
 html = f"{head}{tags}\n</body>{tail}"
 
+OUT.parent.mkdir(exist_ok=True)
 OUT.write_text(html, encoding="utf-8")
 print(f"Created: {OUT} ({OUT.stat().st_size / 1024:.0f} KB)")

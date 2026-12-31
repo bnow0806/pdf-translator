@@ -2,7 +2,10 @@
 """PDF 번역기 웹 UI + PyMuPDF 레이아웃 번역 API."""
 from __future__ import annotations
 
+import hmac
+import json
 import logging
+import re
 import secrets
 import shutil
 import tempfile
@@ -11,12 +14,20 @@ import time
 import webbrowser
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, request, send_file, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
 
+import ai_paper
 from layout_engine import TranslationCancelled, translate_pdf_layout
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=None)
+
+# 요약·질문 API 열쇠. 아무 웹페이지나 이 PC의 Claude를 쓰지 못하게, 우리 화면(단일 HTML·/book/)에만 넣어 준다.
+TOKEN_FILE = ROOT / ".ai_token"
+if not TOKEN_FILE.exists():
+    TOKEN_FILE.touch(mode=0o600)
+    TOKEN_FILE.write_text(secrets.token_hex(24))
+AI_TOKEN = TOKEN_FILE.read_text().strip()
 
 _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
@@ -52,7 +63,10 @@ BOOK = ROOT / "book"
 @app.get("/book")
 @app.get("/book/")
 def book_index():
-    resp = send_from_directory(BOOK, "index.html")
+    html = (BOOK / "index.html").read_text(encoding="utf-8")
+    if request.host.split(":")[0] in ("127.0.0.1", "localhost"):
+        html = html.replace("const AI_TOKEN = '';", f"const AI_TOKEN = '{AI_TOKEN}';")
+    resp = Response(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -65,6 +79,42 @@ def book_static(path: str):
 @app.get("/api/health")
 def health():
     return jsonify({"ok": True, "engine": "pymupdf-layout"})
+
+
+@app.after_request
+def ai_cors(resp):
+    # 단일 HTML(file://)과 거기서 연 읽기 탭은 Origin 이 "null" 이다. 허용은 열쇠로 가린다
+    if request.path.startswith("/api/ai"):
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-AI-Token"
+        resp.headers["Access-Control-Allow-Private-Network"] = "true"
+    return resp
+
+
+@app.post("/api/ai")
+def ai_ask():
+    if not hmac.compare_digest(request.headers.get("X-AI-Token", "").encode(), AI_TOKEN.encode()):
+        return jsonify({"error": "이 파일로는 AI 서버를 쓸 수 없습니다. build-single.py로 다시 만들어 주세요."}), 403
+    body = request.get_json(silent=True) or {}
+    paper, messages = body.get("paper"), body.get("messages")
+    if not isinstance(paper, str) or not paper.strip() or not isinstance(messages, list) or not messages \
+            or not all(isinstance(m, dict) for m in messages):
+        return jsonify({"error": "문서 내용이나 질문이 비어 있습니다."}), 400
+    images = []
+    for im in (body.get("images") or [])[:16]:
+        m = re.fullmatch(r"data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)", str(im.get("url") or ""))
+        if m:
+            images.append({"at": int(im.get("at") or 0), "type": m[1], "data": m[2]})
+    events = ai_paper.stream(str(body.get("title") or ""), paper, messages, images)
+
+    def lines():
+        try:
+            for ev in events:
+                yield json.dumps(ev, ensure_ascii=False) + "\n"
+        finally:
+            events.close()
+
+    return Response(lines(), mimetype="application/x-ndjson", headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/translate/start")

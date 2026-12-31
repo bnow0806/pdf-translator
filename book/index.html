@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PDF 번역</title>
-<meta name="description" content="영어 PDF를 한국어로 번역해 읽고 PDF로 저장하는 개인용 번역기.">
+<title>Transight</title>
+<meta name="description" content="문서 번역과 분석: 영어 논문을 한국어로 읽고, 요약·설명·질문으로 이해합니다.">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="책 번역">
+<meta name="apple-mobile-web-app-title" content="Transight">
 <link rel="icon" href="icon-192.png">
 <style>
 :root{color-scheme:light;--brand:#5055b1;--brand-dark:#42479a;--banner:#4a54d0;--ink:#000;--mute:#595959;--line:#e3e3e3;--soft:#f7f7f7;--done:#278203;--err:#c4161c}
@@ -17,9 +17,17 @@ body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 "Pretendard","M
 p,h1,h2,dl,dd{margin:0}
 .hide{display:none!important}
 .top{border-bottom:1px solid var(--line)}
-.top h1{max-width:1080px;margin:0 auto;padding:17px 24px;font-size:20px;line-height:30px;font-weight:700}
+.top>div{display:flex;align-items:center;gap:28px;max-width:1080px;margin:0 auto;padding:0 24px}
+.top:has(+main.libview:not(.book))>div{max-width:none}
+.top h1 img{width:26px;height:26px;margin-right:9px;vertical-align:-5px}
+.top h1{white-space:nowrap;letter-spacing:-.015em;padding:17px 0;font-size:20px;line-height:30px;font-weight:700}
+.top nav{display:flex;gap:4px}
+.top nav a{padding:8px 14px;border-radius:8px;color:#404040;font-size:16px;line-height:1.4;text-decoration:none}
+.top nav a:hover{background:var(--soft)}
+.top nav a[aria-current=page]{background:#ededf7;color:#42479a;font-weight:700}
+.top nav a:focus-visible{outline:3px solid #000;outline-offset:2px}
 main{max-width:1080px;margin:0 auto;padding:36px 24px 140px}
-main:not(.book) .detail,main.book .banner{display:none}
+main:not(.book) .detail,main.book .banner,main.book .lib,main.book .recent,main.libview .banner,main.libview .recent,main:not(.libview) .lib{display:none!important}
 
 /* 첫 화면: 배너 전체가 파일을 고르고 놓는 자리 */
 .banner{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:32px;min-height:400px;padding:40px 72px;border-radius:16px;background:var(--banner);color:#fff;cursor:pointer;overflow:hidden}
@@ -35,6 +43,78 @@ main:not(.book) .detail,main.book .banner{display:none}
 .dev+.dev{width:222px;height:306px;margin-left:-34px;background:#2d2e38;box-shadow:-6px 0 0 var(--banner)}
 .dev span{display:block;height:100%;padding:18px 15px;background:#fff;color:#000;border-radius:3px;font:400 13px/1.75 Georgia,"Times New Roman",serif;overflow:hidden}
 .dev+.dev span{font:500 14.5px/1.8 "Pretendard","Malgun Gothic",sans-serif}
+
+/* 내 라이브러리: 폴더 | 목록 | 문서 정보 */
+main.libview:not(.book){max-width:none;padding:0}
+/* 홈: 최근 열어본 논문 */
+.recent{margin-top:44px}
+.recent>div{display:flex;align-items:baseline;justify-content:space-between}
+.recent h2{font-size:22px;font-weight:700}.recent a{color:var(--brand);font-size:15px}
+.recent ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:24px 20px;margin:16px 0 0;padding:0;list-style:none}
+.recent .libopen:hover b{color:var(--brand)}
+.lib{display:grid;grid-template-columns:240px minmax(0,1fr);height:calc(100dvh - 65px)}
+.hasinfo .lib{grid-template-columns:240px minmax(0,1fr) 400px}
+.lside{overflow-y:auto;padding:16px 12px;border-right:1px solid var(--line);background:#fafafb}
+#libQ{width:100%;height:42px;padding:0 14px;border:1px solid #d5d5da;border-radius:9px;background:#fff;color:#000;font:inherit;font-size:15px}
+#libQ:focus,#info input:focus,#info textarea:focus,#info select:focus{outline:2px solid var(--brand);outline-offset:-1px}
+#libQ::placeholder,#info ::placeholder{color:#767676}
+#libNav{display:grid;gap:2px;margin-top:12px}
+#libNav button{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:0;border-radius:8px;font-size:15px;font-weight:500;text-align:left}
+#libNav span{flex:1;overflow:hidden;text-overflow:ellipsis}#libNav small{font-size:13px;color:var(--mute)}
+#libNav .sub{padding-left:28px}
+#libNav button:hover,#libNew:hover{background:#f0f0f3}#libNav button[aria-current=true]{background:#ededf7;color:#42479a;font-weight:700}
+#libNew{min-height:38px;margin-top:6px;padding:0 12px;border:0;font-size:14px;font-weight:500;color:var(--mute)}
+.lmain{overflow:auto;padding:0 0 32px}
+.lhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:14px 24px;background:#fff}
+.lhead h2{flex:1;font-size:22px;line-height:1.4;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lhead .hot{min-height:42px;padding:0 18px;font-size:15px}
+#libSort{height:38px;padding:0 6px;border:0;border-radius:8px;background:#fff;color:#404040;font:inherit;font-size:14px;cursor:pointer}
+.libviews{display:flex;padding:3px;border-radius:9px;background:#ececf2}
+.libviews button{display:grid;place-items:center;width:38px;min-height:34px;padding:0;border:0;border-radius:7px}
+.libviews svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.libviews button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+#libTable{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}
+#libTable th{padding:10px 12px;border:solid var(--line);border-width:1px 0;font-size:13px;font-weight:500;color:var(--mute);text-align:left}
+#libTable th:first-child,#libTable td:first-child{padding-left:24px}
+#libTable th:nth-child(2){width:138px}#libTable th:nth-child(3){width:17%}#libTable th:nth-child(4){width:20%}#libTable th:nth-child(5){width:122px}
+#libTable td{padding:10px 12px;border-bottom:1px solid #efeff2;vertical-align:middle}
+#libTable tr{cursor:pointer}#libTable tbody tr:hover{background:#fafafb}#libTable tr[aria-selected=true]{background:#ededf7}
+.tt{display:block;width:100%;min-height:0;padding:0;border:0;font-size:15px;line-height:1.45;text-align:left;white-space:normal;font-weight:500}
+.tt b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:700}
+.tt small,.libopen small{display:block;margin-top:2px;font-size:13px;color:var(--mute)}
+.memo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#404040;font-size:14px}.day{font-size:14px;color:var(--mute)}
+.stars{display:inline-flex}.stars button{min-height:32px;width:23px;padding:0;border:0;font-size:19px;color:#cfcfd6}.stars button.on{color:#a86a00}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tags i,.tags button{min-height:0;padding:2px 9px;border:0;border-radius:7px;background:#ededf7;color:#42479a;font-size:13px;line-height:1.55;font-style:normal;font-weight:500;white-space:normal;text-align:left}
+#libTable .tags{max-height:54px;overflow:hidden}
+.lib ul{margin:0;padding:12px 24px;list-style:none}
+#libNone{padding:60px 24px;text-align:center;color:var(--mute)}
+.v-card:not(.hide){display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:26px 20px}
+.libopen{display:block;width:100%;min-height:0;padding:0;border:0;border-radius:14px;text-align:left;white-space:normal;font-size:15px;line-height:1.45;font-weight:500}
+.libopen b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:10px;font-weight:700}
+.libopen .tags{margin-top:6px}.libopen em{font-style:normal;color:#8a5a00}
+.thumb{display:block;height:230px;overflow:hidden;padding:18px 34px 0;border:1px solid #dedeea;border-radius:14px;background:#ededf7}
+.thumb img{display:block;width:100%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.lib li[aria-selected=true] .thumb{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.linfo{display:none;overflow-y:auto;border-left:1px solid var(--line);background:#fafafb}
+.hasinfo .linfo{display:block}
+.ihead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 20px;border-bottom:1px solid var(--line);background:#fafafb}
+.iclose{width:46px;min-height:46px;padding:0;border:0;font-size:25px;font-weight:400}
+.ibody{padding:16px 20px 28px}
+.iopen{width:100%}
+.ibody dl{display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px 12px;margin-top:18px;font-size:15px}
+.ibody dt{padding-top:8px;font-size:14px;color:var(--mute)}.ibody dd{align-self:center}
+.ibody dd small{display:block;margin-top:3px;font-size:13px;line-height:1.45;color:var(--mute)}
+#info input,#info textarea,#info select{display:block;width:100%;padding:8px 11px;border:1px solid #dcdce2;border-radius:8px;background:#fff;color:#000;font:inherit;font-size:15px;resize:vertical;field-sizing:content}
+#info .stars button{width:30px;min-height:38px;font-size:24px}#info .stars{margin-left:-4px}
+#info .tags:not(:empty){margin-bottom:8px}
+#iBib{margin:0;padding:10px 12px;border-radius:8px;background:#f0f0f3;font:12.5px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}
+.small{min-height:32px;margin:6px 0 0 -8px;padding:0 8px;border:0;font-size:14px;font-weight:500;color:var(--brand)}
+.three{white-space:pre-line;line-height:1.65}.three span{color:var(--mute);font-size:14px}
+.ifile{margin-top:20px;font-size:13px;color:var(--mute)}
+.idel{min-height:40px;margin:4px 0 0 -12px;padding:0 12px;border:0;color:var(--err);font-size:14px;font-weight:500}
+@media(max-width:1180px){.hasinfo .lib{grid-template-columns:240px minmax(0,1fr)}.linfo{position:fixed;z-index:5;right:0;top:0;bottom:0;width:min(420px,100vw);box-shadow:-8px 0 30px rgba(0,0,0,.2)}}
+@media(max-width:760px){.lib,.hasinfo .lib{display:block;height:auto}.lside{border-right:0;border-bottom:1px solid var(--line)}.lhead{flex-wrap:wrap;padding:12px 16px}#libTable th:nth-child(n+3),#libTable td:nth-child(n+3){display:none}}
 
 /* 파일을 고른 뒤: 도서 상세 */
 .title{text-align:center;font-size:28px;line-height:1.35;font-weight:700;text-wrap:balance}
@@ -63,7 +143,7 @@ main:not(.book) .detail,main.book .banner{display:none}
 /* 아래 고정 줄: 상태와 버튼 */
 .dock{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .dock>div{max-width:1080px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:8px}
-main:not(.book)+.dock:has(.msg:empty){display:none}   /* 첫 화면에는 누를 것이 "PDF 선택"뿐 */
+main:not(.book)+.dock:has(.msg:empty),main:not(.book)+.dock button:not(#back),main.book+.dock #back{display:none}   /* 첫 화면에는 누를 것이 "PDF 선택"뿐 */
 .msg{flex:1;color:var(--mute);font-size:15px}
 .msg.err{color:var(--err);font-weight:700}
 button{font:700 17px/1.2 "Pretendard","Malgun Gothic",sans-serif;letter-spacing:-.01em;min-height:50px;padding:0 24px;border-radius:8px;border:1px solid #c4c4c4;background:transparent;color:#000;cursor:pointer;white-space:nowrap;transition:background-color .2s,border-color .2s,color .2s}
@@ -75,7 +155,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 #stage{position:fixed;left:-20000px;top:0}
 @media(max-width:760px){
   main{padding:20px 16px 190px}
-  .top h1{padding:11px 16px}
+  .top>div{gap:14px;padding:0 16px}.top h1{padding:11px 0}
   .banner{grid-template-columns:1fr;gap:28px;padding:32px 24px 0;min-height:0}
   .banner b{font-size:27px}
   .devices{justify-content:center;height:210px;align-items:flex-start}
@@ -91,11 +171,11 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 </style>
 </head>
 <body>
-<header class="top"><h1>PDF 번역</h1></header>
+<header class="top"><div><h1><img src="" alt="" id="logo">Transight</h1><nav aria-label="화면"><a href="#home" data-go="home">홈</a><a href="#library" data-go="library">라이브러리</a></nav></div></header>
 <main id="main">
   <label class="banner" id="drop">
     <span>
-      <b>영어 PDF를<br>한국어로 읽으세요</b>
+      <b>영어 PDF를 <br>한국어로 읽으세요</b>
       <span class="how">PDF를 끌어다 놓으면 바로 번역합니다</span>
       <span class="pick">PDF 선택</span>
     </span>
@@ -105,6 +185,26 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
     </span>
     <input type="file" id="pick" accept="application/pdf,.pdf" aria-label="PDF 선택">
   </label>
+
+  <section class="recent hide" id="recent" aria-labelledby="recentTitle"><div><h2 id="recentTitle">최근 열어본 논문</h2><a href="#library">라이브러리 전체 보기</a></div><ul id="recentList"></ul></section>
+
+  <section class="lib" id="lib" aria-labelledby="libTitle">
+    <aside class="lside">
+      <input type="search" id="libQ" placeholder="라이브러리 검색" aria-label="라이브러리 검색">
+      <nav id="libNav" aria-label="라이브러리"></nav>
+      <button type="button" id="libNew">+ 새 폴더</button>
+    </aside>
+    <div class="lmain">
+      <div class="lhead"><h2 id="libTitle"></h2>
+        <select id="libSort" aria-label="정렬"><option value="added">추가한 순</option><option value="opened">최근 열어본 순</option><option value="title">제목 순</option><option value="stars">평점 높은 순</option></select>
+        <div class="libviews" id="libViews" role="group" aria-label="보기 방식"><button type="button" data-v="table" aria-label="목록" title="목록"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button type="button" data-v="card" aria-label="카드" title="카드"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></svg></button></div>
+        <button type="button" class="hot" id="libUp">논문 업로드</button></div>
+      <table id="libTable" class="hide"><thead><tr><th>제목</th><th>평점</th><th>노트</th><th>태그</th><th>추가일</th></tr></thead><tbody id="libRows"></tbody></table>
+      <ul id="libGrid" class="v-card hide"></ul>
+      <p class="hide" id="libNone">논문이 없습니다. PDF를 끌어다 놓으면 추가됩니다.</p>
+    </div>
+    <aside class="linfo" id="info" aria-label="문서 정보"></aside>
+  </section>
 
   <section class="detail">
     <h2 class="title" id="bookTitle"></h2>
@@ -124,6 +224,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 </main>
 <div class="dock"><div>
   <p class="msg" id="status" role="status"></p>
+  <button class="ghost" id="back" type="button">진행 중인 논문 보기</button>
   <button class="ghost hide" id="again" type="button">다른 PDF</button>
   <button class="hot hide" id="makePdf" type="button">번역 PDF 만들기</button>
   <button class="ghost hide" id="cancelPdf" type="button">번역 취소</button>
@@ -137,6 +238,8 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 <script>
 const $ = s => document.querySelector(s);
 const CAP = /^\s*[(<\[〈]?\s*(Figure|Fig\.|FIGURE|Table|TABLE|그림|표)\s*\d/;   // "(그림 1)", "<표 2>" 형식 포함
+const TCAP = /^\s*(TABLE|Table|표)\s*(\d+|[IVXL]+)\s*([.:]|$|[A-Z가-힣])/;   // "TABLE III DNS TEXT …" 처럼 로마 숫자 표 제목도
+const isCapText = t => CAP.test(t) || TCAP.test(t);
 const CAPCODE = /^\s*(Listing|Algorithm|Code)\s*\d/i;
 const BULLET = /^([•●▪◦‣∙·–\-]|\?\?|\(?\d{1,2}[.)])\s+/;
 const SC = 1.5, HI = 3;
@@ -235,6 +338,7 @@ window.addEventListener('load', async () => {
 function showBook(f) {
   $('#main').classList.add('book');
   $('#main').classList.remove('bad');
+  markNav();
   uiShow('again', true); uiShow('coverPage', false); uiShow('notice', false);
   $('#bookTitle').textContent = f.name.replace(/\.pdf$/i, '');
   $('#bookSub').textContent = '';
@@ -325,6 +429,9 @@ function setFile(f) {
     if (st) { st.textContent = `PDF 파일이 아닙니다: ${f.name}. PDF 파일을 골라 주세요.`; st.classList.add('err'); }
     return;
   }
+  startFile(f);
+}
+function startFile(f) {
   S.file = f;
   const fn = document.getElementById('fname');
   if (fn) fn.textContent = f.name;
@@ -337,9 +444,23 @@ function setFile(f) {
   refreshActionButtons();
   const st = document.getElementById('status');
   if (st) st.textContent = `선택됨: ${f.name}`;
-  prepareForReading();   // 읽기·번역을 바로 시작한다. 끝나면 "번역본 열기" 버튼이 켜진다
+  S.prep = prepareForReading();   // 읽기·번역을 바로 시작한다. 끝나면 "번역본 열기" 버튼이 켜진다
 }
 
+$('#logo').src = document.querySelector('link[rel=icon]').href;
+function markNav() {
+  const now = $('#main').classList.contains('book') ? '' : location.hash === '#library' ? 'library' : 'home';
+  for (const a of document.querySelectorAll('.top nav a')) a.dataset.go === now ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+}
+function goView() {
+  const m = $('#main');
+  m.classList.remove('book', 'bad');
+  m.classList.toggle('libview', location.hash === '#library');
+  if (!S.prepBusy) setStatus('');
+  markNav();
+  scrollTo(0, 0);
+  showLibrary();
+}
 function bindFileUi() {
   const pick = document.getElementById('pick');
   const dropEl = document.getElementById('drop');
@@ -350,6 +471,10 @@ function bindFileUi() {
   // value 를 비워 둬야 같은 파일을 다시 골라도 change 가 다시 발생한다
   pick.addEventListener('change', () => { setFile(pick.files && pick.files[0]); pick.value = ''; });
   $('#again').addEventListener('click', () => pick.click());
+  $('#back').addEventListener('click', () => { $('#main').classList.add('book'); markNav(); });
+  // 홈과 라이브러리는 주소(#home, #library)로 나눈다: 새로고침과 뒤로 가기가 그대로 통한다
+  addEventListener('hashchange', goView);
+  document.querySelector('.top nav').addEventListener('click', ev => { const a = ev.target.closest('a'); if (a && a.hash === (location.hash || '#home')) goView(); });   // 논문을 보다가 같은 메뉴를 눌러도 돌아가게
   // 화면 어디에 놓아도 받는다
   document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });
   document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
@@ -469,7 +594,9 @@ function growBoxWithLabels(box, lines, bodyH, gx, H) {
     grown = false;
     for (const l of lines) {
       const len = l.text.length;
-      if (len > 40 || CAP.test(l.text) || CAPCODE.test(l.text)) continue;
+      // 그림 테두리에 걸친 작은 글씨 줄(축 이름이 한 줄로 이어진 것)은 길어도 넣는다. 빼면 글자가 반쯤 잘린다
+      const cut = l.x1 > box.x0 && l.x0 < box.x1 && ((l.y0 < box.y1 && l.y1 > box.y1) || (l.y0 < box.y0 && l.y1 > box.y0)) && (l.hm || l.h) <= bodyH * 0.92;
+      if ((len > 40 && !cut) || isCapText(l.text) || CAPCODE.test(l.text)) continue;
       if (col !== 'F' && l.col && l.col !== col) continue;
       if (H && (l.y1 < H * 0.07 || l.y0 > H * 0.93)) continue;   // 머리말·쪽번호는 그림에 넣지 않음
       if (!((l.hm || l.h) <= bodyH * 0.92 || len <= 6)) continue;   // 본문 크기의 짧은 줄("as follows:")은 삼키지 않게
@@ -640,6 +767,49 @@ function turnedTable(lines, comps) {
   return {fig: {box, cap: capLines.map(l => l.text).join(' '), portrait: false}, used: [...body, ...capLines]};
 }
 
+/**
+ * 가로줄만 있는 표(위·중간·아래 줄의 폭이 같음)를 통째로 찾는다. 줄마다 따로 그림으로 잡으면 표가 여러 조각으로 잘린다.
+ * "TABLE n" 제목이 바로 위나 아래에 있는 것만 표로 본다. 찾은 표의 선은 comps 에서 뺀다
+ */
+function ruledTables(lines, comps, gx, bodyH) {
+  const rules = comps.filter(c => c.y1 - c.y0 <= 3 * SC && c.x1 - c.x0 >= 90 * SC).sort((a, b) => a.y0 - b.y0);
+  const out = [], done = new Set();
+  const across = (l, r) => l.x1 > r.x0 && l.x0 < r.x1;
+  // 표 바깥의 글: 줄 폭을 거의 채우는 본문 크기 줄, 또는 다른 표·그림의 제목
+  const stops = (a, b) => lines.some(l => l.y0 >= a.y1 - 2 && l.y1 <= b.y0 + 2 && across(l, a) &&
+    (isCapText(l.text) || (l.text.length >= 35 && l.h >= bodyH * 0.96 && l.x1 - l.x0 >= (a.x1 - a.x0) * 0.9)));
+  for (const r of rules) {
+    if (done.has(r)) continue;
+    const g = [r];
+    for (const q of rules) {
+      const last = g[g.length - 1];
+      if (q.y0 <= last.y1 || done.has(q) || Math.abs(q.x0 - r.x0) > 5 * SC || Math.abs(q.x1 - r.x1) > 5 * SC) continue;
+      if (stops(last, q)) break;
+      g.push(q);
+    }
+    if (g.length < 2) continue;
+    const top = g[0], bot = g[g.length - 1];
+    let cap = [];
+    const up = lines.filter(l => across(l, r) && l.y1 <= top.y0 + 3).sort((a, b) => b.y1 - a.y1).slice(0, 7);
+    for (let i = 0, y = top.y0; i < up.length && y - up[i].y1 < (i ? 1.2 : 3) * bodyH; y = up[i++].y0) if (isCapText(up[i].text)) { cap = up.slice(0, i + 1).reverse(); break; }
+    if (!cap.length) {
+      const down = lines.filter(l => across(l, r) && l.y0 >= bot.y1 - 3).sort((a, b) => a.y0 - b.y0);
+      if (down[0] && down[0].y0 - bot.y1 < 3 * bodyH && isCapText(down[0].text)) {
+        cap = [down[0]];
+        for (const l of down.slice(1, 5)) { const q = cap[cap.length - 1]; if (l.y0 - q.y1 > q.h * 0.6 || /[.:]$/.test(q.text) && q.x1 - q.x0 < (r.x1 - r.x0) * 0.8) break; cap.push(l); }
+      }
+    }
+    if (!cap.length || !/^\s*[(<\[〈]?\s*(table|표)/i.test(cap[0].text)) continue;
+    const box = {x0: top.x0, x1: top.x1, y0: top.y0, y1: bot.y1};
+    const body = lines.filter(l => !cap.includes(l) && across(l, r) && (l.y0 + l.y1) / 2 > box.y0 && (l.y0 + l.y1) / 2 < box.y1);
+    if (!body.length) continue;
+    for (const l of body) { box.x0 = Math.min(box.x0, l.x0); box.x1 = Math.max(box.x1, l.x1); }
+    g.forEach(q => done.add(q));
+    out.push({box, cap: cap.map(l => l.text).join(' '), lines: [...body, ...cap], colW: gx == null || colOfBox(box.x0, box.x1, gx) === 'F' ? 0 : 1});
+  }
+  return out;
+}
+
 async function analyzePage(n) {
   const page = await S.doc.getPage(n);
   await findTurn(page);
@@ -671,11 +841,17 @@ async function analyzePage(n) {
   const used = new Set(), events = [];
   const figs = [];
   const pageArea = W * H;
-  const allComps = inkComponents(W, H, mask, ink);
+  let allComps = inkComponents(W, H, mask, ink);
   // 사이에 캡션이나 본문 줄(긴 줄)이 있는 조각끼리는 합치지 않는다 (위아래 그림·표가 본문을 삼키는 문제)
   const turned = page.turn ? turnedTable(lines, allComps) : null;
   if (turned) { turned.used.forEach(l => used.add(l)); figs.push({...turned.fig, wide: true, colW: W}); }
-  const barriers = lines.filter(l => CAP.test(l.text) || l.text.length >= 35);
+  if (!turned) for (const t of ruledTables(lines, allComps, gx, bodyH)) {
+    const b = t.box, pad = 4 * SC, col = colOfBox(b.x0, b.x1, gx);
+    allComps = allComps.filter(c => (c.y0 + c.y1) / 2 < b.y0 - 2 || (c.y0 + c.y1) / 2 > b.y1 + 2 || c.x1 < b.x0 || c.x0 > b.x1);
+    t.lines.forEach(l => used.add(l));
+    figs.push({box: {x0: Math.max(0, b.x0 - pad), y0: Math.max(0, b.y0 - pad), x1: Math.min(W, b.x1 + pad), y1: Math.min(H, b.y1 + pad)}, cap: t.cap, portrait: false, colW: gx == null || col === 'F' ? W : col === 'L' ? gx : W - gx});
+  }
+  const barriers = lines.filter(l => isCapText(l.text) || l.text.length >= 35);
   let comps = mergeComponents(allComps.filter(c => c.area >= 400), 10 * SC, gx, barriers);
   // 래스터 그림 속 축 숫자·범례 글자처럼 작은 조각은 바로 옆 그림에 붙인다 (빼면 그림 가장자리 라벨이 잘린다)
   attachSmallComponents(comps, allComps.filter(c => c.area < 400), 6 * SC, gx);
@@ -694,19 +870,19 @@ async function analyzePage(n) {
     }
     if (tot < 400) continue;
     growBoxWithLabels(box, lines, bodyH, gx, H);
-    const inside = lines.filter(l => l.x1 > box.x0 && l.x0 < box.x1 && (
+    const inside = lines.filter(l => !used.has(l) && l.x1 > box.x0 && l.x0 < box.x1 && (
       (l.y0 + l.h * 0.3 >= box.y0 - 2 && l.y1 - l.h * 0.3 <= box.y1 + 2) ||
-      (l.text.length < 40 && !CAP.test(l.text) && l.y1 <= box.y0 + 2 && box.y0 - l.y1 < 14 * SC && l.x0 >= box.x0 - 10 * SC)));   // 그림 위쪽 라벨
+      (l.text.length < 40 && !isCapText(l.text) && l.y1 <= box.y0 + 2 && box.y0 - l.y1 < 14 * SC && l.x0 >= box.x0 - 10 * SC)));   // 그림 위쪽 라벨
     // 캡션: 같은 가로 범위에서 그림 바로 아래(없으면 바로 위)에 있는 "Fig./그림/표 N" 줄. 여러 줄이면 이어 붙인다
     const overlapX = l => l.x1 > box.x0 && l.x0 < box.x1;
     let capLines = [];
     const below = lines.filter(l => !inside.includes(l) && overlapX(l) && l.y0 >= box.y1 - 2 && l.y0 - box.y1 <= 28 * SC);
-    let first = below.find(l => CAP.test(l.text) || CAPCODE.test(l.text));
+    let first = below.find(l => isCapText(l.text) || CAPCODE.test(l.text));
     if (first && below.indexOf(first) > 1) first = null;   // 캡션은 그림 바로 아래 한두 줄 안에 있어야 함
     if (!first) {
       const above = lines.filter(l => !inside.includes(l) && overlapX(l) && l.y1 <= box.y0 + 2 && box.y0 - l.y1 <= 20 * SC);
       const a = above[above.length - 1];
-      if (a && (CAP.test(a.text) || CAPCODE.test(a.text))) first = a;
+      if (a && (isCapText(a.text) || CAPCODE.test(a.text))) first = a;
     }
     if (first) {
       capLines = [first];
@@ -714,14 +890,17 @@ async function analyzePage(n) {
       while (capLines.length < 5) {
         const p = capLines[capLines.length - 1];
         const nx = lines.find(l => !capLines.includes(l) && !inside.includes(l) && l.y0 > p.y0 && l.y0 - p.y1 < p.h * 0.9 && l.x1 > p.x0 && l.x0 < p.x1);
-        if (!nx || CAP.test(nx.text)) break;
+        if (!nx || isCapText(nx.text)) break;
         capLines.push(nx);
         if (/[.:]$/.test(nx.text) && nx.x1 - nx.x0 < (p.x1 - p.x0) * 0.8) break;   // 짧게 끝난 줄이면 캡션 끝
       }
     }
     const cap = capLines.map(l => l.text).join(' ');
     const margin = 5 * SC;
-    const isCode = CAPCODE.test(cap) || (!CAP.test(cap) && inside.length > 0 && grey / tot > 0.8);
+    // 본문 글을 담은 상자("Lessons learned" 같은 강조 상자)는 그림이 아니라 글로 두어 번역되게 한다
+    const prose = inside.filter(l => l.text.length >= 30 && l.h >= bodyH * 0.95 && !l.mono);
+    if (!cap && prose.length && prose.length >= inside.length * 0.6) continue;
+    const isCode = CAPCODE.test(cap) || (!isCapText(cap) && inside.length > 0 && grey / tot > 0.8);
     if (isCode) {
       if (!inside.length) continue;
       inside.forEach(l => used.add(l));
@@ -739,6 +918,17 @@ async function analyzePage(n) {
     const col = colOfBox(box.x0, box.x1, gx);
     const colW = gx == null || col === 'F' ? W : (col === 'L' ? gx : W - gx);
     const portrait = bw / colW < 0.45 && bh / H < 0.38 && bh >= bw * 0.65;
+    // 라벨까지 넓힌 영역이 이미 잡은 그림과 많이 겹치면 같은 그림이다: 하나로 합친다
+    const same = figs.find(f => {
+      const w = Math.min(f.box.x1, box.x1) - Math.max(f.box.x0, box.x0), h = Math.min(f.box.y1, box.y1) - Math.max(f.box.y0, box.y0);
+      return w > 0 && h > 0 && w * h > 0.5 * Math.min(bw * bh, (f.box.x1 - f.box.x0) * (f.box.y1 - f.box.y0));
+    });
+    if (same) {
+      const b = same.box;
+      b.x0 = Math.min(b.x0, box.x0); b.y0 = Math.min(b.y0, box.y0); b.x1 = Math.max(b.x1, box.x1); b.y1 = Math.max(b.y1, box.y1);
+      same.cap = same.cap || cap; same.portrait = same.portrait && portrait;
+      continue;
+    }
     figs.push({box, cap, portrait, colW});
   }
   if (figs.length) {
@@ -1035,30 +1225,1215 @@ main{position:relative;flex:1;min-width:0;overflow-y:auto;outline:none}
 .cover{padding:8px 0 1.4em;margin:0 0 1.6em;border-bottom:1px solid #e3e3e3}
 .book .cover .ct{font-size:1.75em;margin:0 0 .3em;text-wrap:balance}
 .book .cover p{margin:0;color:#595959;font-size:.84em}
+.ai{position:relative;flex:none;width:var(--aiw,452px);display:flex;border-left:1px solid #e3e3e3;background:#fff;font-size:16px;line-height:1.6}
+.aimain{flex:1;min-width:0;display:flex;flex-direction:column}
+.rail{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;border-left:1px solid #e3e3e3}
+.rail button{position:relative;display:grid;place-items:center;width:40px;min-height:40px;padding:0;border-color:transparent;border-radius:9px;background:none;color:#333}
+.rail svg,.ib svg,.round svg,.popic svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rail button:hover{background:#f1f1f4}.rail button[aria-selected=true]{background:#f1f1f4;border-color:#dcdce0}
+.rail i{position:absolute;right:-2px;top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#111;color:#fff;font:700 11px/18px Pretendard,sans-serif;text-align:center}
+.aiscroll{flex:1;min-height:0;overflow-y:auto;padding:0 20px 16px}
+.clamp{max-height:170px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.full .clamp,.short .clamp{max-height:none;-webkit-mask-image:none;mask-image:none}
+.short .morebtn{display:none}
+.fold .morebtn{display:block;margin:4px 0 0 auto;min-height:32px;padding:0 14px;border-radius:16px;font-size:13px;font-weight:500}
+.fold:not(.full) .morebtn{margin-top:-26px;position:relative}
+.acts{float:right;display:flex;gap:2px;margin-top:-4px}
+.ib{display:grid;place-items:center;width:32px;min-height:32px;padding:0;border-color:transparent;background:none;color:#7a7a80}
+.ib svg{width:17px;height:17px}.ib:hover{color:#000}.ib.ok{color:#278203}
+.aiwait{color:#595959}
+.ideas{position:relative;margin:0 20px;display:grid;gap:4px;padding:8px;border:1px solid #dcdce0;border-radius:12px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.16)}
+.ideas button{display:flex;gap:10px;align-items:flex-start;min-height:0;padding:9px 10px;border:0;background:none;font-size:14px;line-height:1.5;font-weight:500;text-align:left;white-space:normal}
+.ideas i{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#111;color:#fff;font-size:12px;font-style:normal}
+.round{display:grid;place-items:center;flex:none;width:38px;min-height:38px;padding:0;border-radius:50%;background:#fff}
+.round svg{width:19px;height:19px}
+.round.go:not(:disabled){border-color:#111;background:#111;color:#fff}.round.go:disabled{border-color:transparent;background:#ececf0;color:#8a8a90}
+.caution{margin:0;padding:6px 20px 12px;text-align:center;font-size:12px;color:#767676}
+.pad{overflow-y:auto;padding:16px 20px 24px}
+.quizset{flex:none;padding:16px;border:1px solid #dcdce0;border-radius:12px}
+.quizset p{margin:0 0 6px;font-size:14px;color:#595959}
+.seg{display:flex;gap:4px;margin-bottom:14px;padding:4px;border-radius:9px;background:#ececf0}
+.seg button{flex:1;min-height:34px;padding:0;border:0;background:none;font-weight:500}.seg button[aria-pressed=true]{background:#fff;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.16)}
+.black{width:100%;border-color:#111;background:#111;color:#fff}.black:hover:not(:disabled){background:#333}
+.quizq{margin:22px 0 0;padding:0;border:0;min-width:0}.quizq legend{padding:0;margin-bottom:8px;font-weight:700}
+.quizq button:not(.cite){display:block;width:100%;min-height:0;margin-top:6px;padding:10px 14px;font-size:15px;line-height:1.5;font-weight:500;text-align:left;white-space:normal}
+.quizq button:disabled{color:#404040;cursor:default}.quizq .right{border-color:#278203;background:#e9f7e4;color:#1c5c02!important;font-weight:700}.quizq .wrong{border-color:#c4161c;background:#fdecec;color:#a11217!important}
+.why2{margin:10px 0 0;font-size:15px}.score{margin:18px 0 0;font-weight:700}
+.card{display:flex;gap:12px;width:100%;min-height:0;margin-top:12px;padding:14px 16px;border-color:#e0e0e4;border-radius:12px;text-align:left;white-space:normal;line-height:1.5}
+.ctx{flex:1;min-width:0}.ctx b{display:block;font-size:15px}.csrc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 0;font-weight:500;color:#404040}.ctx small{font-size:13px;font-weight:500;color:#6b6b70}
+.card img{flex:none;align-self:flex-start;width:80px;max-height:64px;object-fit:cover;object-position:top;border:1px solid #e3e3e3;border-radius:6px}
+#pbt-note{flex:1;margin:0;padding:18px 20px;border:0;resize:none;font:500 16px/1.7 Pretendard,"Malgun Gothic",sans-serif;color:#000}#pbt-note:focus{outline:none}
+#pbt-aipick kbd{margin-left:auto;padding:1px 7px;border-radius:5px;background:#f0f0f3;color:#6b6b70;font:500 12px/18px Pretendard,sans-serif}
+.dot{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.ai[hidden],.ai [hidden],#pbt-aibtn[hidden],#pbt-aipick[hidden]{display:none}
+.aigrip{position:absolute;z-index:1;left:-5px;top:0;bottom:0;width:10px;cursor:col-resize;touch-action:none}
+.aigrip::after{content:"";position:absolute;left:4px;top:0;bottom:0;width:1px}
+.aigrip:hover::after,.aigrip:focus-visible::after,.sizing .aigrip::after{left:3px;width:3px;background:#5055b1}
+.aigrip:focus-visible{outline:none}
+.sizing{cursor:col-resize;user-select:none}
+.aihead{flex:none;display:flex;align-items:center;gap:4px;padding:4px 8px 4px 20px;border-bottom:1px solid #e3e3e3}
+.aihead h2{flex:1;margin:0;font-size:16px;font-weight:700}
+.aihead button{border-color:transparent;color:#595959;font-weight:500;padding:0 12px}
+.aihead .ic{width:44px;padding:0}
+.pop .ailog{flex:1;overflow-y:auto}
+.aimsg{margin:20px 0}
+.aimsg.me{width:fit-content;max-width:88%;margin-left:auto;padding:10px 14px;border-radius:12px;background:#111;color:#fff}
+.aimsg.wait{color:#595959}
+.aimsg p,.aimsg ul,.aimsg ol,.clamp p,.clamp ul,.clamp ol{margin:0 0 .75em}.clamp ul,.clamp ol{padding-left:1.3em}.clamp li{margin-bottom:.4em}.clamp h3{margin:1.4em 0 .5em;font-size:18px;line-height:1.45}.clamp>h3:first-child{margin-top:0}
+.aimsg p,.aimsg ul,.aimsg ol{margin:0 0 .6em}.aimsg>:last-child{margin-bottom:0}
+.aimsg ul,.aimsg ol{padding-left:1.25em}.aimsg li{margin-bottom:.35em}
+.aimsg h3{margin:1.3em 0 .35em;font-size:16px;font-weight:700}.aimsg>h3:first-child{margin-top:0}
+.cite{min-height:0;margin:0 0 0 3px;padding:0;border:0;background:none;color:#1a62c9;font-size:.86em;line-height:inherit;font-weight:500}
+.cite:hover:not(:disabled){background:none;text-decoration:underline}
+.ai .ainote{font-size:14px;color:#595959}
+.aierr{margin:16px 0;color:#c4161c;font-size:15px}
+.aiempty{padding:20px 0}
+.aiempty p{margin:14px 0 0;font-size:14px;color:#595959}
+#pbt-aisum{border-color:#5055b1;background:#5055b1;color:#fff}
+#pbt-aisum{width:100%}
+#pbt-aisum:hover{background:#42479a}
+.aiask{margin:0 20px;padding:10px 10px 10px 14px;border:1px solid #d5d5da;border-radius:14px;background:#fff}.aiask:focus-within{border-color:#8387cf;box-shadow:0 0 0 1px #8387cf}.askrow{display:flex;justify-content:flex-end;gap:8px}
+.pop .aiask{display:flex;align-items:center;gap:8px;margin:0 16px 14px;padding:4px 5px 4px 14px;border-radius:24px}
+.aiask textarea{display:block;width:100%;resize:none;min-width:0;max-height:180px;field-sizing:content;padding:4px 0;border:0;background:none;font:inherit;color:#000}
+.aiask textarea:focus{outline:none}
+.aiask textarea::placeholder{color:#767676}
+::highlight(pbt-new){background-color:#d9ccff}
+::highlight(pbt-method){background-color:#bfe3ff}
+::highlight(pbt-result){background-color:#c4f0c5}
+::highlight(pbt-yellow){background-color:#ffe066}
+::highlight(pbt-pink){background-color:#ffd0ec}
+::highlight(pbt-green){background-color:#b9efb5}
+::highlight(pbt-blue){background-color:#b5dcff}
+.legend{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:6px 20px;border-bottom:1px solid #e3e3e3;font-size:14px;color:#404040}
+.legend[hidden]{display:none}
+.legend i{width:16px;height:16px;margin-left:12px;border-radius:3px}
+.legend .new{background:#d9ccff}.legend .method{background:#bfe3ff}.legend .result{background:#c4f0c5}
+#pbt-autobtn[hidden],#pbt-guidebtn[hidden]{display:none}
+#pbt-guidebtn.ready{background:#ededf7;color:#42479a}
+.guideview{position:fixed;inset:0;z-index:9;width:100%;height:100%;border:0;background:#f6f7fb}
+.guideerr{flex:none;margin:0;padding:8px 20px;background:#fdecec;color:#a11217;font-size:14px;text-align:center}.guideerr[hidden]{display:none}
+#pbt-autobtn[aria-pressed=true]{background:#ededf7;color:#42479a}
+.tabs{flex:1;display:flex;gap:4px;min-width:0}
+.tabs button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tabs button[aria-selected=true]{color:#42479a;font-weight:700;background:#ededf7}
+.aiview{flex:1;min-height:0;display:flex;flex-direction:column}
+.aiview .popmore{padding:0 20px 8px}.aiview .popmore:not(:has(button:not([hidden]))){display:none}
+.fold{border-bottom:1px solid #e3e3e3;padding:0 0 14px}
+.fold summary{padding:14px 0 10px;font-weight:700;cursor:pointer;list-style-position:outside}
+.fold summary::marker{color:#8a8a8a}
+.fold:not([open]){padding-bottom:0}
+.fold>:last-child{margin-bottom:0}
+.aitools{display:flex;gap:4px;margin-top:8px}
+.aitools button{min-height:32px;padding:0 10px;border-color:transparent;font-size:13px;font-weight:500;color:#595959}
+.marks{flex:1;overflow-y:auto;padding:0 20px 24px}
+.marksempty{margin:0;padding:24px 20px;font-size:15px;color:#595959}
+.markrow{display:grid;grid-template-columns:1fr auto;gap:6px 8px;padding:14px 0;border-bottom:1px solid #e3e3e3}
+.marktext{grid-column:1/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;min-height:0;padding:2px 10px;border:0;border-left:4px solid #ffe066;border-radius:0;font-size:15px;line-height:1.6;font-weight:500;text-align:left;white-space:normal}
+.markrow textarea{min-width:0;resize:none;field-sizing:content;padding:7px 10px;border:1px solid #d2d2d2;border-radius:6px;font:inherit;font-size:14px}
+.markdel{min-height:36px;padding:0 10px;border-color:transparent;font-size:13px;font-weight:500;color:#595959}
+.orphan{margin:0;padding:10px 20px;background:#fdecec;color:#a11217;font-size:14px}
+.aikeys{display:flex;flex-wrap:wrap;gap:6px}
+.key{min-height:34px;padding:0 12px;border:0;border-radius:17px;background:#ededf7;color:#42479a;font-size:14px;font-weight:500;white-space:normal;text-align:left}
+.key:hover:not(:disabled){background:#dcdcf1}
+.key[aria-expanded=true],.key[aria-expanded=true]:hover:not(:disabled){background:#5055b1;color:#fff}
+.keydef{position:fixed;z-index:4;width:min(360px,calc(100vw - 16px));padding:16px 20px;border:1px solid #dcdce0;border-radius:12px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:15px;line-height:1.65}.keydef[hidden]{display:none}.keydef p{margin:6px 0 0;color:#404040}
+.aiqs{padding-left:1.4em}
+.aimsg:has(~.aimsg.me) .aiqs,.aimsg:has(~.aimsg.me) h3:has(+.aiqs){display:none}   /* 이미 이어서 물었으면 지난 추천 질문은 감춘다 */
+.sel-ai main,.sel-ai .toc,.sel-ai .vtop{user-select:none}.sel-main .ai,.sel-main .toc,.sel-main .vtop{user-select:none}
+.q{display:inline;min-height:0;padding:0;border:0;background:none;color:#1a62c9;font:inherit;line-height:1.6;text-align:left;white-space:normal}.q:hover:not(:disabled){background:none;text-decoration:underline}
+.aifig{margin:12px 0 14px}
+.aifig button{display:block;width:100%;min-height:0;padding:8px;border-color:#e3e3e3}
+.aifig img{display:block;max-width:100%;max-height:340px;margin:0 auto}
+.aifig figcaption{margin-top:6px;font-size:13px;line-height:1.5;color:#595959}
+#pbt-aipick{position:fixed;z-index:4;display:flex;flex-direction:column;width:212px;padding:6px;border:1px solid #dcdce0;border-radius:14px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+#pbt-aipick button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:9px;background:none;color:#222;font-size:15px;font-weight:500;text-align:left}
+#pbt-aipick button[hidden]{display:none}
+#pbt-aipick button:hover,#pbt-aipick button:focus-visible{background:#ededf7;color:#42479a}
+#pbt-aipick svg,.popic svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.popic{color:#222}
+::highlight(pbt-pick){background-color:#cbb8ff}
+.info h4{margin:0;font-size:20px;line-height:1.4;text-wrap:balance}
+.info>p{margin:4px 0 0;color:#595959;font-size:15px}
+.info section{margin-top:18px}
+.info h5{margin:0 0 8px;font-size:14px;color:#42479a}
+.info ol,.info ul{margin:0;padding:0;list-style:none}
+.iflow li{position:relative;display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;margin:0;padding:10px 14px;border-radius:12px;background:#f3f3fb}
+.iflow li+li{margin-top:22px}
+.iflow li+li::before{content:"";position:absolute;left:36px;top:-15px;transform:translateX(-50%);border:7px solid transparent;border-top:9px solid #8387cf;border-bottom:0}
+.ii{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;font-size:22px;line-height:1}
+.info li b,.icomp b{display:block;font-size:15px;line-height:1.4}
+.info li span{display:block;font-size:14px;line-height:1.5;color:#404040}
+.info li .ii{display:grid;font-size:22px;line-height:1}
+.icards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.icards li{margin:0;padding:14px;border-radius:12px;background:#f3f3fb}
+.icards .ii{margin-bottom:8px}
+.istats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.istats li{margin:0;padding:14px 10px;border-radius:12px;background:#5055b1;color:#fff;text-align:center}
+.istats li b{font-size:24px;line-height:1.3}.istats li span{color:#fff}
+.icomp{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.icomp>div{overflow:hidden;border-radius:12px;background:#f3f3fb}
+.icomp b{padding:9px 12px;background:#5055b1;color:#fff;text-align:center}
+.icomp>div:nth-child(2) b{background:#0f766e}.icomp>div:nth-child(3) b{background:#9a4a12}
+.icomp li{margin:0;padding:8px 12px;font-size:14px;line-height:1.5}
+.icomp li+li{border-top:1px solid #dcdcec}
+.itree ul{margin:0 0 0 18px;padding:0 0 0 18px;border-left:2px solid #b9bbe0}
+.itree li{margin:8px 0 0}
+.itree li b{display:inline-block;padding:6px 12px;border-radius:8px;background:#f3f3fb;font-size:14px}
+.itree>ul{margin:0;padding:0;border:0}.itree>ul>li>b{background:#5055b1;color:#fff}
+.icites{margin-top:14px}
+.pop{position:fixed;z-index:3;display:flex;flex-direction:column;width:min(460px,calc(100vw - 16px));height:min(440px,calc(100dvh - 16px));min-width:300px;min-height:240px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:hidden;resize:both;border:1px solid #d2d2d2;border-radius:12px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,.2);font-size:16px;line-height:1.6}
+.pop.big{width:min(560px,calc(100vw - 16px));height:min(640px,calc(100dvh - 16px))}
+.pop[hidden],.pop [hidden]{display:none}
+.pophead{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 18px;border-bottom:1px solid #e3e3e3;cursor:move;touch-action:none;user-select:none}
+.pophead b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pophead .ic{width:44px;border-color:transparent}
+.popbody{flex:1;min-height:0;display:flex;flex-direction:column}
+.pop .ailog{padding:0 18px}
+.pop .ailog .aimsg:first-child{margin-top:14px}
+.popextra{flex:none;max-height:60%;overflow-y:auto;padding:14px 18px;border-bottom:1px solid #e3e3e3;font-size:15px}
+.popextra:has(+.ailog:empty){flex:1;max-height:none;border-bottom:0}.popextra p{margin:0 0 10px}
+.fold>summary+h3{margin-top:0}
+.ref{margin:0 0 10px}.ref a{color:#42479a;white-space:nowrap}
+.popmore{display:flex;gap:6px;padding:8px 18px 0}
+.popmore button{min-height:34px;padding:0 12px;border-radius:17px;font-size:14px;font-weight:500}
+.book .exp{min-height:28px;margin-left:10px;padding:0 10px;border-color:#d2d2d2;border-radius:14px;font-size:13px;line-height:26px;font-weight:500;color:#595959;vertical-align:middle;letter-spacing:0}
+.exp svg{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.book .exp:not(.figexp){display:inline-flex;align-items:center;gap:5px;padding:0 7px}
+.exp:not(.figexp):hover::after,.exp:not(.figexp):focus-visible::after{content:"설명"}
+.book .exp:hover{border-color:#5055b1;background:#5055b1;color:#fff}
+.figbox{position:relative;display:block}
+.book .figexp{position:absolute;z-index:1;left:50%;bottom:-19px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;min-height:38px;margin:0;padding:0 14px;border:1px solid #d2d2d2;border-radius:10px;background:#fff;color:#222;font-size:14px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .12s}
+.figexp::after{content:attr(data-t)}
+.figbox:hover,.figbox:focus-within{outline:1.5px dashed #8387cf;outline-offset:3px}
+.figbox:hover .figexp,.figexp:focus-visible{opacity:1;pointer-events:auto}
+.figbox.tap .figexp{opacity:1;pointer-events:auto}
+.refnum{display:inline;min-height:0;padding:0;border:0;border-radius:3px;background:none;font:inherit;letter-spacing:inherit;color:#42479a;white-space:normal}
+.refnum:hover:not(:disabled){background:#ededf7;text-decoration:underline}
+#pbt-aibtn[aria-expanded=true]{background:#ededf7;color:#42479a}
+.found{animation:found 2.4s ease-out}
+@keyframes found{0%,50%{background:#fff1a8}}
+@media(max-width:1100px){.ai{position:absolute;inset:0 0 0 auto;z-index:2;width:min(var(--aiw,460px),100vw);box-shadow:-8px 0 24px rgba(0,0,0,.18)}}
 @media(max-width:1100px){.toc{position:absolute;inset:0 auto 0 0;z-index:2;max-width:85vw;background:#fff;box-shadow:0 0 0 100vw rgba(0,0,0,.35)}}   /* 좁은 화면에서는 본문 위에 겹쳐 연다 */
 @media(max-width:760px){.step.wd{display:none}.book{padding:0 18px}}   /* 좁은 화면은 늘 꽉 차게 보여 주므로 조절할 폭이 없다 */
 @media(max-width:600px){.vtop{flex-wrap:wrap;padding:8px 14px}.vtop strong{order:-1;flex:1 0 100%}#pbt-tocbtn{margin-right:0}}
-@media print{.vtop,.hint,.toc{display:none!important}html,body{height:auto}body,.mid{display:block;overflow:visible}main{overflow:visible}.book{max-width:none}}
+@media print{.vtop,.hint,.toc,.ai,#pbt-aipick,.pop,.exp,.legend{display:none!important}html,body{height:auto}body,.mid{display:block;overflow:visible}main{overflow:visible}.book{max-width:none}}
 `;
 
 const readerKey = () => S.file ? S.file.name + '|' + S.file.size : '';
+const PLACE = ['aiW', 'hl'];   // 모든 논문이 함께 쓰는 창 폭·형광펜 색
+const notes = {}, memos = {};   // 논문마다 {ai: 대화, sum: 요약, cards: 설명, marks: 형광펜, …} 와 노트(라이브러리 목록에도 보인다)
+async function loadNotes(key, bookKey) {
+  if (!notes[key]) {
+    const got = await dbRun('readonly', st => st('notes').get(key)).catch(() => null);
+    if (got) notes[key] = got;
+  }
+  const m = await dbRun('readonly', st => st('meta').get(bookKey)).catch(() => null);
+  memos[key] = {book: bookKey, text: m && m.memo || ''};
+}
 function readReaderState() {
-  try {
-    const all = JSON.parse(localStorage.getItem('pbt-read') || '{}'), last = Object.values(all).pop();
-    return all[readerKey()] || (last ? {v: 5, size: last.size, width: last.width, toc: last.toc} : null);   // 처음 여는 책은 마지막에 쓰던 글자 크기·폭으로
-  } catch { return null; }
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem('pbt-read') || '{}'); } catch (e) { /* 처음 값으로 */ }
+  const key = readerKey(), last = Object.values(all).pop() || {}, place = all[key] || (last.size ? {v: 5, size: last.size, width: last.width, toc: last.toc} : {});   // 처음 여는 책은 마지막에 쓰던 글자 크기·폭으로
+  const {key: k, ...big} = notes[key] || {};
+  return {...place, key, ex: {...big, ...Object.fromEntries(PLACE.map(x => [x, last[x]])), note: (memos[key] || {}).text || ''}};
 }
 const readerTabs = new Set();
 window.addEventListener('message', ev => {
   const v = ev.data && ev.data.pbtState;
   if (!v || !readerTabs.has(ev.source)) return;
+  const {ex = {}, ...place} = v, {note = '', ...big} = ex;
+  for (const k of PLACE) { place[k] = big[k]; delete big[k]; }
+  if (JSON.stringify(notes[v.key] || {key: v.key}) !== JSON.stringify({...big, key: v.key})) {
+    notes[v.key] = {...big, key: v.key};
+    dbRun('readwrite', st => { st('notes').put(notes[v.key]); }).catch(e => console.warn('메모 저장 실패:', e));
+  }
+  const memo = memos[v.key];
+  if (memo && memo.text !== note) {   // 노트는 라이브러리의 문서 정보와 같은 것을 쓴다
+    memo.text = note;
+    dbRun('readwrite', st => { const g = st('meta').get(memo.book); g.onsuccess = () => { if (g.result) st('meta').put({...g.result, memo: note}); }; }).then(showLibrary).catch(() => {});
+  }
   try {
     const all = JSON.parse(localStorage.getItem('pbt-read') || '{}');
-    delete all[v.key]; all[v.key] = v;
+    delete all[v.key]; all[v.key] = place;
     for (const k of Object.keys(all).slice(0, -50)) delete all[k];   // 최근 50권만
     localStorage.setItem('pbt-read', JSON.stringify(all));
   } catch (e) { /* 저장 못 해도 읽기에는 지장 없음 */ }
 });
+
+/* ---------- 번역본 탭: 논문 요약과 질문 ---------- */
+// 단일 HTML 은 build-single.py 가, /book/ 은 server.py 가 열쇠를 채운다. 비어 있으면 요약·질문 버튼을 만들지 않는다
+const AI_TOKEN = '';
+const AI_URL = 'http://127.0.0.1:8765/api/ai';
+
+/** 이 함수는 소스째 번역본 탭에 들어가 거기서 실행된다. 이 화면의 다른 함수·변수를 쓰면 안 된다 */
+function readerAi(R) {
+  const $ = i => document.getElementById('pbt-' + i);
+  const panel = $('ai'), pop = $('pop'), pick = $('aipick');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const ICONS = {
+    explain: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12.5" cy="12.5" r="4"/><path d="M15.6 15.6L20 20"/>',
+    infographic: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 16v-3M12 16V8M16 16v-5"/>',
+    mark: '<path d="M8 13.5L15.8 4.2l3.6 3L11.6 16.5 7.4 17.3z"/><path d="M4 21h16" stroke-width="3"/>',
+    translate: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.600 3.8 9s-1.200 6.400-3.800 9c-2.600-2.600-3.800-5.600-3.800-9s1.200-6.400 3.800-9z"/>',
+    chat: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5l-4 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.500h5"/>',
+    cite: '<path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5"/>'};
+  Object.assign(ICONS, {
+    note: '<path d="M4 4h16v11l-5 5H4zM15 20v-5h5M8 9h8M8 13h4"/>', quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.350-1 .800-1 1.700M12 16.800h.010"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/>', bulb: '<path d="M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0c-.600.500-.800 1-.800 1.500h-5.400c0-.500-.200-1-.800-1.500z"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>', redo: '<path d="M4 5v5h5M4.600 10a8 8 0 1 1-.600 4"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>'});
+  ICONS.section = ICONS.figure = ICONS.explain;
+  const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ICONS.explain}</svg>`;   // 고정된 문자열만 넣는다
+  const button = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
+
+  /* ----- 원문: 문단 번호는 화면의 문단 순서와 같아 답의 근거를 바로 찾아갈 수 있다 ----- */
+  const tpl = document.createElement('template');
+  tpl.innerHTML = R.data.orig.join('');
+  const src = R.pickBlocks(tpl.content);
+  const srcText = i => src[i] ? src[i].textContent.trim() : '';
+  const paper = src.map((b, i) => srcText(i) &&
+    `[[${i}]] ${/^H/.test(b.tagName) ? '## ' : b.tagName === 'FIGURE' ? '(그림·표) ' : ''}${srcText(i)}`).filter(Boolean).join('\n');
+  const isFig = i => !!src[i] && src[i].tagName === 'FIGURE' && !!src[i].querySelector('img');
+  const roman = s => /^\d+$/.test(s) ? +s : [...s.toUpperCase()].reduce((n, c, i, a) => {
+    const v = {I: 1, V: 5, X: 10}; return n + (v[c] < (v[a[i + 1]] || 0) ? -v[c] : v[c]); }, 0);
+  const figKey = t => { const m = t.match(/(그림|figure|fig\.?|표|table)\s*(\d+|[IVX]+\b)/i); return m && (/표|table/i.test(m[1]) ? 'T' : 'F') + roman(m[2]); };
+  const figAt = {};   // 'F3' → 문단 번호
+  src.forEach((b, i) => { const k = isFig(i) && figKey(srcText(i).slice(0, 40)); if (k && !(k in figAt)) figAt[k] = i; });
+  const refs = {};    // 참고문헌 번호 → 글
+  let refStart = src.length;
+  src.forEach((b, i) => {
+    if (!/^\[\d{1,3}\]\s/.test(srcText(i))) return;
+    for (const one of srcText(i).split(/(?=\[\d{1,3}\]\s+\S)/)) {
+      const m = one.match(/^\[(\d{1,3})\]\s+(.+)/s);
+      if (m && !refs[m[1]]) { refs[m[1]] = m[2].trim(); refStart = Math.min(refStart, i); }
+    }
+  });
+
+  /** 그림을 AI 가 읽을 만한 크기로 줄여 보낸다 */
+  async function figImage(i) {
+    const img = new Image();
+    img.src = src[i].querySelector('img').getAttribute('src');
+    await img.decode();
+    const k = Math.min(1, 1500 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return {at: i, url: c.toDataURL('image/jpeg', 0.9)};
+  }
+
+  /* ----- 답 그리기 ----- */
+  const go = n => { if (innerWidth <= 1100) { openPanel(false); } R.goTo(n); };
+  function inline(box, text, root) {   // **굵게** 와 [[문단 번호]] 만 알아본다
+    text = text.replace(/(\[\[\d+)[\d,\s]*\]\](?:\s*\[\[[\d,\s]+\]\])+/g, '$1]]');   // 나란히 붙은 번호는 첫 번째만 남긴다
+    for (const part of text.split(/(\*\*[^*]+\*\*|\[\[[\d,\s]+\]\])/)) {
+      if (/^\*\*.+\*\*$/.test(part)) { const b = el('b'); inline(b, part.slice(2, -2), root); box.append(b); continue; }
+      const m = part.match(/^\[\[([\d,\s]+)\]\]$/);
+      if (!m) { box.append(part); continue; }
+      for (const n of m[1].split(',').map(x => parseInt(x, 10))) {
+        const target = R.blocks()[n];
+        if (!target) continue;
+        if (!root.cites.includes(n)) root.cites.push(n);
+        const c = button('cite', `[${root.cites.indexOf(n) + 1}]`, () => go(n));
+        c.title = target.textContent.trim().slice(0, 160) || '그림';
+        c.setAttribute('aria-label', '근거 문단으로 이동: ' + c.title.slice(0, 60));
+        box.append(c);
+      }
+    }
+  }
+  function figCard(n) {
+    const f = el('figure', 'aifig'), img = el('img'), cap = R.blocks()[n].querySelector('figcaption');
+    img.src = src[n].querySelector('img').getAttribute('src');
+    img.alt = cap ? cap.textContent : '그림';
+    const b = button('', '', () => go(n));
+    b.title = '본문에서 보기';
+    b.append(img); f.append(b);
+    if (cap) f.append(el('figcaption', '', cap.textContent));
+    return f;
+  }
+  /** AI 가 보낸 JSON 을 그림으로 바꾼다. 글은 모두 textContent 로만 넣는다 */
+  function infographic(box, d) {
+    const wrap = el('div', 'info'), arr = x => Array.isArray(x) ? x : [], str = x => x == null ? '' : String(x);
+    wrap.append(el('h4', '', str(d.title)));
+    if (d.sub) wrap.append(el('p', '', str(d.sub)));
+    const iconItem = it => { const li = el('li'), t = el('div'); if (it.icon) li.append(el('span', 'ii', str(it.icon))); t.append(el('b', '', str(it.head)), el('span', '', str(it.text))); li.append(t); return li; };
+    const branch = (n, depth) => { const li = el('li'); li.append(el('b', '', str(n.head))); const kids = arr(n.children); if (kids.length && depth < 4) { const ul = el('ul'); ul.append(...kids.map(k => branch(k, depth + 1))); li.append(ul); } return li; };
+    for (const b of arr(d.blocks)) {
+      const sec = el('section');
+      if (b.title) sec.append(el('h5', '', str(b.title)));
+      let body = null;
+      if (b.type === 'flow') { body = el('ol', 'iflow'); body.append(...arr(b.items).map(iconItem)); }
+      else if (b.type === 'cards') { body = el('ul', 'icards'); body.append(...arr(b.items).map(iconItem)); }
+      else if (b.type === 'stats') { body = el('ul', 'istats'); body.append(...arr(b.items).map(it => { const li = el('li'); li.append(el('b', '', str(it.value)), el('span', '', str(it.label))); return li; })); }
+      else if (b.type === 'compare') { body = el('div', 'icomp'); body.append(...arr(b.cols).map(c => { const x = el('div'), ul = el('ul'); ul.append(...arr(c.points).map(p => el('li', '', str(p)))); x.append(el('b', '', str(c.head)), ul); return x; })); }
+      else if (b.type === 'tree' && b.root) { body = el('div', 'itree'); const ul = el('ul'); ul.append(branch(b.root, 1)); body.append(ul); }
+      if (body) { sec.append(body); wrap.append(sec); }
+    }
+    const cites = arr(d.cites).map(Number).filter(n => R.blocks()[n]);
+    if (cites.length) { const p = el('p', 'icites', '근거'); cites.slice(0, 3).forEach(n => inline(p, `[[${n}]]`, box)); wrap.append(p); }
+    box.append(wrap);
+  }
+  const isInfo = t => /^\s*(```(json)?\s*)?\{\s*"title"/.test(t);
+  const trimCites = (t, max) => {
+    let n = 0;
+    return t.replace(/(\[\[\d+)[\d,\s]*\]\](?:\s*\[\[[\d,\s]+\]\])+/g, '$1]]').replace(/\s*\[\[[\d,\s]+\]\]/g, m => n++ < max ? m : '');
+  };
+  function render(box, text, onAsk, note, live, max = 3) {
+    if (!/^\s*[`{]/.test(text)) text = trimCites(text.replace(/^\s*#\s+[^\n]*\n?/, ''), max);   // 첫 줄 "# 제목"은 카드 제목으로 쓴다
+    box.textContent = ''; box.cites = [];
+    if (note) box.append(el('p', 'ainote', note));
+    if (/^\s*(`|\{(?!\{))/.test(text) && (isInfo(text) || live)) {
+      if (live) { box.append(el('p', 'ainote', '인포그래픽을 그리는 중…')); return; }
+      try { infographic(box, JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))); }
+      catch (e) { box.append(el('p', 'aierr', '인포그래픽을 완성하지 못했습니다. "다시 그려 줘"라고 입력해 보세요.')); }
+      return;
+    }
+    let list = null, part = '', cur = box;
+    const shown = new Set();
+    for (let line of text.replace(/(\[\[?[\d,\s]*\]?|\{\{?[^}]*\}?)$/, '').split('\n')) {
+      const figs = [...line.matchAll(/\{\{\s*fig\s*(\d+)\s*\}\}/gi)].map(m => +m[1]).filter(n => isFig(n) && !shown.has(n));
+      line = line.replace(/\{\{[^}]*\}\}/g, '');
+      const li = line.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/), h = line.match(/^#{1,6}\s+(.*)/);
+      if (h) {
+        part = h[1].trim(); list = null;
+        if (part === '키워드 사전') {   // 칸 제목이 이미 있다
+        } else cur.append(el('h3', '', part));
+      } else if (li && part === '키워드 사전') {
+        if (!list) cur.append(list = el('div', 'aikeys'));
+        const [, word, def] = plain(li[3]).match(/^(.+?)(?:\s*::\s*(.*))?$/) || [];
+        if (word) {
+          const chip = button('key', word, () => {
+            if (def == null) { explainWord(word, chip); return; }   // 정의 없이 만든 예전 요약
+            const d = $('keydef'), on = d.chip === chip && !d.hidden;
+            closeDef();
+            if (on) return;
+            d.chip = chip; chip.setAttribute('aria-expanded', 'true');
+            d.textContent = ''; d.append(el('b', '', word), el('p', '', def)); d.hidden = false;
+            const r = chip.getBoundingClientRect(), below = r.bottom + 6 + d.offsetHeight < innerHeight - 8;
+            d.style.left = Math.max(8, Math.min(innerWidth - d.offsetWidth - 8, r.left)) + 'px';
+            d.style.top = (below ? r.bottom + 6 : r.top - d.offsetHeight - 6) + 'px';
+          });
+          if (def != null) chip.setAttribute('aria-expanded', 'false');
+          list.append(chip);
+        }
+      } else if (li && /^(추천 질문|더 알아보기 위한 질문)$/.test(part)) {
+        if (!list) cur.append(list = el('ol', 'aiqs'));
+        const q = plain(li[3]);
+        if (q) { const x = el('li'); x.append(button('q', '💬 ' + q, () => onAsk(q))); list.append(x); }
+      } else if (li) {
+        const tag = li[1] ? 'UL' : 'OL';
+        if (!list || list.tagName !== tag) { list = el(tag); if (li[2]) list.start = +li[2]; cur.append(list); }
+        const item = el('li'); list.append(item); inline(item, li[3], box);
+      } else if (line.trim()) {
+        list = null;
+        const p = el('p'); cur.append(p); inline(p, line, box);
+      }
+      for (const n of figs) { shown.add(n); list = null; cur.append(figCard(n)); }
+    }
+  }
+  function closeDef() { const d = $('keydef'); d.hidden = true; if (d.chip) d.chip.setAttribute('aria-expanded', 'false'); d.chip = null; }
+  document.addEventListener('pointerdown', e => { if (!$('keydef').contains(e.target) && !e.target.closest('.key')) closeDef(); });
+  document.addEventListener('scroll', e => { if (panel.contains(e.target)) closeDef(); }, true);
+  const plain = t => t.replace(/\*\*|\[\[[\d,\s]*\]\]/g, '').trim();
+  const iconBtn = (name, label, fn) => { const b = button('ib', '', fn); b.innerHTML = icon(name); b.title = label; b.setAttribute('aria-label', label); return b; };
+  async function copyText(btn, text) {
+    text = text.replace(/\[\[[\d,\s]+\]\]|\{\{[^}]*\}\}|\*\*/g, '').replace(/^#+\s*/gm, '').replace(/ *:: */g, ': ').replace(/ +([.,])/g, '$1').replace(/\n{3,}/g, '\n\n').trim();
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { const t = el('textarea'); t.value = text; btn.after(t); t.select(); document.execCommand('copy'); t.remove(); }
+    btn.classList.add('ok'); setTimeout(() => btn.classList.remove('ok'), 1200);
+  }
+  function tools(box, m) {
+    const row = el('div', 'aitools'), b = iconBtn('copy', '복사', () => copyText(b, isInfo(m.text) && box.querySelector('.info') ? box.querySelector('.info').innerText : m.text));
+    row.append(b); box.append(row);
+  }
+
+  /** 서버에 묻고 조각이 올 때마다 on(지금까지의 글, 안내) 을 부른다 */
+  async function callAI(messages, images, signal, on) {
+    const got = {text: '', note: '', error: ''};
+    let done = false;
+    try {
+      const r = await fetch(R.url, {method: 'POST', signal,
+        headers: {'Content-Type': 'application/json', 'X-AI-Token': R.token},
+        body: JSON.stringify({title: document.title, paper, messages, images})});
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `서버 오류 ${r.status}`);
+      const rd = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buf = '';
+      for (;;) {
+        const {value, done: end} = await rd.read();
+        if (end) break;
+        const lines = (buf + value).split('\n');
+        buf = lines.pop();
+        let grew = false;
+        for (const line of lines) {
+          if (!line) continue;
+          const ev = JSON.parse(line);
+          if (ev.t) { got.text += ev.t; grew = true; }
+          if (ev.note) { got.note = ev.note; grew = true; }
+          if (ev.error) got.error = ev.error;
+          if (ev.done) done = true;
+        }
+        if (grew) on(got);
+      }
+      if (!done && !got.error) got.error = '답이 중간에 끊겼습니다.';
+    } catch (e) {
+      if (!signal.aborted) got.error = e instanceof TypeError
+        ? 'AI 서버에 연결하지 못했습니다. Transight를 바로가기로 다시 열어 주세요. Chrome이 "로컬 네트워크 접근"을 물으면 허용해 주세요.' : e.message;
+    }
+    return got;
+  }
+
+  /* ----- 대화 하나 (오른쪽 창과 팝업이 함께 쓴다) ----- */
+  function makeThread({log, scroll = log, input, send, wait, hide, changed}) {
+    const T = {msgs: [], busy: null};
+    
+    function bubble(m) {
+      const box = el('div', 'aimsg ' + (m.role === 'user' ? 'me' : 'bot'));
+      if (m.role === 'assistant') { render(box, m.text, T.ask, m.note); tools(box, m); }
+      else if (hide && hide(m)) return box;   // 팝업의 첫 요청은 제목이 대신한다
+      else box.append(el('p', '', m.text));
+      log.append(box);
+      return box;
+    }
+    T.refresh = () => {
+      send.innerHTML = icon(T.busy ? 'stop' : 'up'); send.title = T.busy ? '멈추기' : '보내기'; send.setAttribute('aria-label', send.title); send.dataset.busy = T.busy ? 1 : '';
+      send.disabled = !T.busy && !input.value.trim();
+      changed(T);
+    };
+    T.stop = () => { if (T.busy) T.busy.abort(); };
+    T.load = msgs => { T.stop(); T.busy = null; T.msgs = msgs; log.textContent = ''; msgs.forEach(bubble); T.refresh(); };
+    T.ask = q => T.send({role: 'user', text: q});
+    T.send = async m => {
+      if (T.busy) return;
+      const ctl = T.busy = new AbortController(), msgs = T.msgs;
+      const alive = () => T.msgs === msgs;   // 그사이 팝업이 다른 내용으로 바뀌었으면 화면을 건드리지 않는다
+      log.querySelectorAll('.aierr').forEach(e => e.remove());
+      if (hide) { m.pop = true; m.first = !msgs.length; }   // 팝업의 답에는 제목과 이어서 물어볼 질문을 붙인다
+      msgs.push(m);
+      T.refresh();
+      const mine = bubble(m), box = el('div', 'aimsg bot wait', wait);
+      log.append(box);
+      scroll.scrollTop = scroll.scrollHeight;
+      let text = '', note = '';
+      const draw = () => {
+        if (!alive()) return;
+        const stick = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 60;   // 위로 올려 읽는 중이면 끌어내리지 않는다
+        const head = mine.isConnected ? mine : box;
+        const room = head.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 12;   // 질문이 맨 위에 닿으면 멈춰 답을 첫 줄부터 읽게 한다
+        if (text && T.onText) T.onText(text);
+        if (text) { box.classList.remove('wait'); render(box, text, T.ask, note, true); } else if (note) box.textContent = note;
+        if (stick && room > 0) scroll.scrollTop += Math.min(room, scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight);
+      };
+      // 그림 설명이거나 "표 3", "Fig. 2" 를 물으면 그 이미지를 함께 보낸다
+      const want = new Set();
+      for (const q of msgs.filter(x => x.role === 'user').slice(-3).reverse()) {
+        if (q.fig != null) want.add(q.fig);
+        for (const s of (q.text || '').match(/(그림|figure|fig\.?|표|table)\s*(\d+|[IVX]+\b)/gi) || []) { const k = figAt[figKey(s)]; if (k != null) want.add(k); }
+      }
+      const images = (await Promise.all([...want].slice(0, 4).map(i => figImage(i).catch(() => null)))).filter(Boolean);
+      const {error} = await callAI(msgs, images, ctl.signal, got => { text = got.text; note = got.note; draw(); });
+      if (text) msgs.push(note ? {role: 'assistant', text, note} : {role: 'assistant', text});   // 멈췄거나 끊겨도 받은 데까지는 남긴다
+      else msgs.pop();
+      if (!alive()) return;
+      T.busy = null;
+      if (text) { draw(); render(box, text, T.ask, note); tools(box, msgs[msgs.length - 1]); }
+      else {   // 답이 없으면 질문을 입력칸으로 되돌린다
+        mine.remove(); box.remove();
+        if (!m.kind && !input.value) input.value = m.text;
+      }
+      if (error) { const p = el('p', 'aierr', error); p.setAttribute('role', 'alert'); log.append(p); scroll.scrollTop = scroll.scrollHeight; }
+      T.failed = !text && m.kind ? m : null;
+      if (text && T.onDone) T.onDone();
+      T.refresh();
+    };
+    const submit = () => {
+      if (T.busy) { T.stop(); return; }
+      const text = input.value.trim();
+      if (text) { input.value = ''; T.ask(text); }
+    };
+    send.onclick = submit;
+    input.oninput = T.refresh;
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!T.busy) submit(); }
+    });
+    return T;
+  }
+
+  /* ----- 오른쪽 창: 키워드 사전 · 3줄 요약 · 요약 · 토론 ----- */
+  const side = makeThread({log: $('ailog'), scroll: document.querySelector('.aiscroll'), input: $('aiinput'), send: $('aisend'), wait: '논문을 읽고 있습니다…', changed: T => {
+    $('newtalk').hidden = !T.msgs.length || !!T.busy;
+    $('bulb').hidden = !sumParts().qs.length;
+  }});
+  const askSide = side.send; side.send = m => { document.querySelector('.talk').open = true; return askSide(m); };
+  side.onDone = () => R.put({ai: side.msgs.slice(-20)});
+  $('newtalk').innerHTML = icon('trash');
+  $('newtalk').onclick = () => { if (confirm('토론 대화를 지울까요?')) { side.load([]); R.put({ai: []}); $('aiinput').focus(); } };
+
+  let sum = /### 키워드 사전/.test(R.ex.sum || '') ? R.ex.sum : '', sumBusy = null, sumErr = '', sumNote = '';
+  function sumParts() {
+    const out = {keys: '', three: '', body: '', qs: []}, at = {'키워드 사전': 'keys', '3줄 요약': 'three', '요약': 'body', '추천 질문': 'qs'};
+    for (const part of (sum || '').split(/^(?=###\s)/m)) {
+      const m = part.match(/^###\s+([^\n]+)\n?([\s\S]*)/), k = m && at[m[1].trim()];
+      if (k === 'qs') out.qs = m[2].split('\n').map(l => plain(l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, ''))).filter(l => l.length > 5);
+      else if (k) out[k] = m[2].trim();
+    }
+    return out;
+  }
+  const secs = {};
+  for (const [id, name] of [['keys', '키워드 사전'], ['three', '3줄 요약'], ['body', '요약']]) {
+    const d = el('details', 'fold'), h = el('summary', '', name), acts = el('span', 'acts'), box = el('div', 'clamp'), more = button('morebtn', '전체 보기', () => { const on = d.classList.toggle('full'); more.textContent = on ? '간략히 보기' : '전체 보기'; if (!on) d.scrollIntoView({block: 'nearest'}); });
+    const cp = iconBtn('copy', '복사', e => { e.preventDefault(); copyText(cp, sumParts()[id]); }), re = iconBtn('redo', '다시 요약', e => { e.preventDefault(); if (!sumBusy) makeSum(); });
+    acts.append(cp, re); h.append(acts); d.open = true; d.append(h, box, more);
+    $('sums').append(d);
+    secs[id] = {d, box, more, cp};
+  }
+  function drawSum() {
+    const parts = sumParts();
+    for (const id of Object.keys(secs)) {
+      const {d, box, more, cp} = secs[id], text = parts[id];
+      cp.hidden = !text;
+      if (text) render(box, (id === 'keys' ? '### 키워드 사전\n' : '') + text.replace(/^####/gm, '###'), side.ask, '', false, id === 'body' ? 5 : 0);
+      else { box.textContent = ''; box.append(el('p', 'aiwait', sumBusy ? '논문을 읽고 있습니다…' : '')); }
+      d.classList.toggle('short', box.scrollHeight <= 190);
+      d.hidden = !text && !sumBusy;
+    }
+    $('sumerr').textContent = sumErr || sumNote; $('sumerr').hidden = !(sumErr || sumNote); $('sumerr').classList.toggle('aierr', !!sumErr);
+    $('aiempty').hidden = !!sum || !!sumBusy;
+    $('bulb').hidden = !parts.qs.length;
+  }
+  async function makeSum() {
+    const old = sum, ctl = sumBusy = new AbortController();
+    sum = ''; sumErr = sumNote = ''; drawSum();
+    const got = await callAI([{role: 'user', kind: 'summary', text: ''}], [], ctl.signal, g => { sum = g.text; sumNote = g.note; drawSum(); });
+    sumBusy = null;
+    if (got.error || !/### 요약/.test(sum)) { sumErr = got.error || '요약을 끝내지 못했습니다. 다시 시도해 주세요.'; if (old) sum = old; else if (!/### 요약/.test(sum)) sum = ''; }
+    drawSum(); side.refresh();
+    if (sum) R.put({sum});
+  }
+  $('aisum').onclick = makeSum;
+  // 전구: 이 논문으로 답할 수 있는 질문 추천
+  $('bulb').innerHTML = icon('bulb');
+  $('bulb').onclick = () => {
+    const box = $('ideas'), on = box.hidden;
+    box.textContent = '';
+    if (on) sumParts().qs.forEach((q, i) => { const b = button('', '', () => { box.hidden = true; side.ask(q); }); b.append(el('i', '', String(i + 1)), el('span', '', q)); box.append(b); });
+    box.hidden = !on;
+  };
+  document.addEventListener('pointerdown', e => { if (!$('ideas').contains(e.target) && !$('bulb').contains(e.target)) $('ideas').hidden = true; });
+
+  function openPanel(on) {
+    if (panel.hidden === !on) return;
+    R.keepPlace(() => { panel.hidden = !on; $('aibtn').setAttribute('aria-expanded', on); });
+    if (on) { setWidth(aiW); if (!sum && !sumBusy && !sumErr) makeSum(); else drawSum(); $('aiinput').focus({preventScroll: true}); } else R.main.focus({preventScroll: true});
+  }
+  // 왼쪽 경계를 끌어 폭을 바꾼다. 본문은 400px 아래로 줄지 않게 한다
+  const grip = $('aigrip'), wide = () => panel.getBoundingClientRect().width;
+  let aiW = R.ex.aiW || 0;   // 0 = 처음 폭
+  function setWidth(w, keep) {
+    const over = innerWidth <= 1100;   // 좁은 화면에서는 본문 위에 겹쳐 열린다
+    const max = over ? innerWidth : Math.max(320, innerWidth - 400 - (R.toc.offsetWidth || 0));
+    const px = w ? Math.round(Math.max(Math.min(320, max), Math.min(max, w))) : 0;
+    if (px) panel.style.setProperty('--aiw', px + 'px'); else panel.style.removeProperty('--aiw');
+    if (keep) { aiW = px; R.put({aiW: px}); }
+  }
+  function drag(handle, start, move, end) {
+    handle.onpointerdown = e => {
+      if (e.button || e.target.closest('button')) return;
+      e.preventDefault(); e.stopPropagation(); handle.setPointerCapture(e.pointerId);
+      const from = start();
+      handle.onpointermove = m => move(from, m.clientX - e.clientX, m.clientY - e.clientY);
+      handle.onlostpointercapture = () => { handle.onpointermove = handle.onlostpointercapture = null; end(from); };
+    };
+  }
+  drag(grip, () => { document.body.classList.add('sizing'); return wide(); }, (w0, dx) => setWidth(w0 - dx),
+    w0 => { document.body.classList.remove('sizing'); if (wide() !== w0) setWidth(wide(), true); });
+  grip.ondblclick = () => setWidth(0, true);
+  grip.onkeydown = e => {
+    const d = {ArrowLeft: 40, ArrowRight: -40}[e.key];
+    if (d) { e.preventDefault(); setWidth(wide() + d, true); }
+  };
+  addEventListener('resize', () => { setWidth(aiW); if (!pop.hidden) place(pop.offsetLeft, pop.offsetTop); });
+
+  /* ----- 설명 팝업: 드래그한 말, 절, 그림, 인용 ----- */
+  // 설명은 카드로 저장된다: {id, key, title, kind, src: 고른 글, at: 문단 번호, fig, when, msgs}
+  let cards = R.ex.cards || [], card = null;
+  const extra = $('popextra');
+  const mini = makeThread({log: $('poplog'), input: $('popinput'), send: $('popsend'), wait: '이해하기 쉽게 풀어내는 중…', hide: m => !!m.kind, changed: T => {
+    $('popmore').hidden = $('popretry').hidden = !T.failed || !!T.busy;
+    $('poptrash').hidden = !card || !cards.includes(card);
+  }});
+  mini.onText = t => {   // 답의 첫 줄 "# 제목"이 카드 제목이 된다
+    const m = mini.msgs.length < 3 && t.match(/^\s*#\s+([^\n]+)\n/);
+    if (m && card) { card.title = plain(m[1]).slice(0, 60); $('poptitle').textContent = card.title; }
+  };
+  mini.onDone = () => {
+    if (!card) return;
+    if (!cards.includes(card) && card.keep) cards.push(card);
+    keepCards(); mini.refresh();
+  };
+  const keepCards = () => { cards = cards.slice(-200); R.put({cards}); listCards(); };
+  $('poptrash').innerHTML = icon('trash');
+  $('poptrash').onclick = () => { cards = cards.filter(c => c !== card); card = null; closePop(); keepCards(); };
+  function place(x, y) {
+    pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, x)) + 'px';
+    pop.style.top = Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, y)) + 'px';
+  }
+  /** first 가 있으면 바로 설명을 요청하고, 없으면 입력을 기다린다. 같은 절·그림(key)의 카드가 있으면 그것을 연다 */
+  function openPop(rect, title, key, first, head, ic, at = -1) {
+    const kind = first && first.kind || ic || 'chat';
+    const have = key && cards.find(c => c.key === key);
+    showCard(rect, have || {id: Date.now(), key, title, kind, src: short(title, 200), at, fig: first && first.fig, when: Date.now(), msgs: [], keep: !['translate', 'cite'].includes(kind)}, head);
+    if (first && !card.msgs.length) mini.send(first);
+  }
+  function showCard(rect, c, head) {
+    mini.stop(); card = c;
+    $('popic').innerHTML = icon(c.kind);
+    picking(null); pick.hidden = true;
+    $('poptitle').textContent = c.title;
+    extra.textContent = ''; if (head) extra.append(head);
+    extra.hidden = !head;
+    $('popinput').value = '';
+    mini.failed = null;
+    mini.load(c.msgs);
+    pop.hidden = false;
+    pop.style.width = pop.style.height = '';
+    pop.classList.toggle('big', c.kind === 'infographic');
+    const below = rect.bottom + 10, fits = below + pop.offsetHeight < innerHeight - 8;
+    place(rect.left, fits ? below : rect.top - pop.offsetHeight - 10 > 60 ? rect.top - pop.offsetHeight - 10 : below);
+    $('popinput').focus({preventScroll: true});
+  }
+  /** 설명 목록: 누르면 본문의 그 자리로 가서 카드를 연다 */
+  function listCards() {
+    const box = $('cards'), KIND = {figure: '이미지', section: '절', infographic: '인포그래픽', chat: '질문'};
+    box.textContent = '';
+    $('cardsempty').hidden = cards.length > 0;
+    const n = $('railcards').querySelector('i'); n.textContent = cards.length || ''; n.hidden = !cards.length;
+    for (const c of [...cards].sort((a, b) => a.at - b.at)) {
+      const b = button('card', '', () => {
+        if (c.at >= 0) go(c.at);
+        setTimeout(() => { const t = R.blocks()[c.at], r = t ? t.getBoundingClientRect() : {left: innerWidth / 3, top: 120, bottom: 160}; showCard(r, c); }, 60);
+      });
+      const tx = el('span', 'ctx');
+      tx.append(el('b', '', c.title), el('span', 'csrc', c.src), el('small', '', [KIND[c.kind] || '텍스트', c.msgs.length > 2 ? '질문 ' + (c.msgs.length / 2 - 1) : '', new Date(c.when).toLocaleDateString('ko-KR', {month: 'numeric', day: 'numeric'})].filter(Boolean).join(' · ')));
+      b.append(tx);
+      if (c.fig != null && isFig(c.fig)) { const i = el('img'); i.src = src[c.fig].querySelector('img').getAttribute('src'); i.alt = ''; b.append(i); }
+      box.append(b);
+    }
+  }
+  function closePop() { mini.stop(); pop.hidden = true; R.main.focus({preventScroll: true}); }
+  const short = (t, n) => t.length > n ? t.slice(0, n) + '…' : t;
+  const explainWord = (word, at) => openPop(at.getBoundingClientRect(), word, 'w' + word, {role: 'user', kind: 'explain', text: word + ' 설명', quote: word});
+  drag($('pophead'), () => [pop.offsetLeft, pop.offsetTop], ([x, y], dx, dy) => place(x + dx, y + dy), () => {});
+  $('popclose').onclick = closePop;
+  $('popretry').onclick = () => mini.send(mini.failed);
+  document.addEventListener('pointerdown', e => {   // 받아 둔 설명이 있으면 바깥을 눌러 닫는다
+    if (!pop.hidden && !mini.busy && !panel.contains(e.target) && !pop.contains(e.target) && !pick.contains(e.target) && !$('popinput').value) pop.hidden = true;
+  });
+  for (const box of [panel, pop]) box.addEventListener('keydown', e => {
+    e.stopPropagation();   // 본문 스크롤 단축키가 입력칸의 방향키를 가로채지 않게
+    if (e.key === 'Escape' && !e.isComposing) { if (!pop.hidden) closePop(); else openPanel(false); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) closePop(); });
+
+  // 본문이나 답을 끌어 선택하면 그 옆에 "설명 · 질문"이 뜬다
+  let picked = null;
+  function picking(range) {   // 입력칸으로 옮겨 가도 고른 글이 보이게 색으로 남긴다
+    if (!window.CSS || !CSS.highlights || !window.Highlight) return;
+    CSS.highlights.set('pbt-pick', range ? new Highlight(range) : new Highlight());
+  }
+  const readPick = () => {
+    const sel = getSelection();
+    picked = null; pick.hidden = true; picking(null);
+    if (!sel.rangeCount || sel.isCollapsed) return;
+    const zones = [R.art, $('ailog'), $('poplog'), extra], zone = zones.find(x => x.contains(sel.anchorNode)), range = sel.getRangeAt(0).cloneRange();
+    if (!zone) return;
+    // 끌다가 창 밖으로 나갔으면 시작한 창 안쪽까지만 고른 것으로 본다
+    if (!zone.contains(range.startContainer)) range.setStart(zone, 0);
+    if (!zone.contains(range.endContainer)) range.setEnd(zone, zone.childNodes.length);
+    const text = range.toString().trim(), root = range.commonAncestorContainer;
+    if (text.length < 2) return;
+    const at = R.art.contains(root) ? R.blocks().findIndex(b => range.intersectsNode(b)) : -1;
+    const rect = range.getBoundingClientRect();
+    picked = {rect, text, at, range: range.cloneRange(), quote: (at >= 0 ? `[[${at}]] 문단에서: ` : '') + text.slice(0, 3000)};
+    $('pickmark').hidden = at < 0 || !canPaint;
+    $('pickmark').querySelector('.dot').style.background = HL[hl];
+    $('picknote').hidden = at < 0 || !canPaint;
+    pick.hidden = false;
+    // 선택이 끝난 줄 바로 아래. 자리가 모자라면 선택한 글 위로 올린다
+    const lines = range.getClientRects(), last = lines[lines.length - 1] || rect, h = pick.offsetHeight;
+    const y = last.bottom + 8 + h <= innerHeight - 8 ? last.bottom + 8 : rect.top - h - 8;
+    pick.style.left = Math.max(8, Math.min(innerWidth - pick.offsetWidth - 8, last.right - 20)) + 'px';
+    pick.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + 'px';
+  };
+  let hold = null;
+  document.addEventListener('pointerdown', e => {
+    const zone = [R.art, $('ailog'), $('poplog'), extra].find(x => x.contains(e.target)), c = document.body.classList;
+    hold = zone ? {zone, last: null} : null;
+    c.toggle('sel-ai', !!zone && zone !== R.art); c.toggle('sel-main', zone === R.art);
+  }, true);
+  document.addEventListener('selectionchange', () => {   // 끌다가 창 밖으로 나가면, 창 안에서 마지막으로 고른 데까지만 남긴다
+    const sel = getSelection();
+    if (!hold || !sel.rangeCount || sel.isCollapsed) return;
+    if (hold.zone.contains(sel.focusNode) && hold.zone.contains(sel.anchorNode)) hold.last = [sel.anchorNode, sel.anchorOffset, sel.focusNode, sel.focusOffset];
+    else if (hold.last && hold.last[0].isConnected && hold.last[2].isConnected) sel.setBaseAndExtent(...hold.last);
+  });
+  addEventListener('pointerup', () => setTimeout(() => { hold = null; }, 50));
+  document.addEventListener('pointerup', e => { if (!pick.contains(e.target)) setTimeout(readPick); });
+  document.addEventListener('keyup', e => { if ((e.shiftKey || e.key === 'Shift') && !/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) readPick(); });
+  R.main.addEventListener('scroll', () => { pick.hidden = true; }, {passive: true});
+  pick.onpointerdown = e => e.preventDefault();   // 누르는 순간 선택이 풀리지 않게
+  const popPicked = (kind, text) => openPop(picked.rect, short(picked.text, 200), '', kind && {role: 'user', kind, text, quote: picked.quote}, null, '', picked.at);
+  $('pickexp').onclick = () => popPicked('explain', '설명');
+  for (const b of pick.querySelectorAll('[data-ic]')) b.insertAdjacentHTML('afterbegin', icon(b.dataset.ic));
+  $('pickask').onclick = () => { const q = picked.quote; popPicked(); mini.msgs.quote = q; };
+  $('pickinfo').onclick = () => popPicked('infographic', '인포그래픽');
+  // 메뉴가 떠 있을 때의 단축키
+  document.addEventListener('keydown', e => {
+    if (pick.hidden || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const b = [...pick.querySelectorAll('button')].find(x => !x.hidden && x.dataset.k === (e.code.startsWith('Key') ? e.code[3] : e.key));   // 한글 입력 상태에서도 듣게 자판 위치로 본다
+    if (e.key === 'Escape') { pick.hidden = true; return; }
+    if (b) { e.preventDefault(); e.stopPropagation(); b.click(); }
+  }, true);
+  $('picktr').onclick = () => {
+    const {at, text, range} = picked;
+    if (at < 0 || R.view() === 'orig' || !R.other(at)) { openPop(picked.rect, short(text, 60), '', {role: 'user', kind: 'translate', text: '번역', quote: 'selected: ' + picked.quote}, null, '', at); return; }
+    // 번역본에서 고른 글: 짝이 되는 원문 문장을 보여 주고, 문맥에 맞게 다시 옮긴다
+    const b = R.blocks()[at], x = document.createRange();
+    x.selectNodeContents(b);
+    if (b.contains(range.startContainer)) x.setEnd(range.startContainer, range.startOffset); else x.collapse(true);
+    const s = x.toString().length, [os, oe] = mapTo(b.textContent, R.other(at), s, Math.min(b.textContent.length, s + text.length));
+    const orig = R.other(at).slice(os, oe), head = el('div');
+    head.append(el('p', '', orig));
+    openPop(picked.rect, short(text, 60), '', {role: 'user', kind: 'translate', text: '번역', quote: `original: ${orig}\nselected: ${text.slice(0, 3000)}`}, head);
+  };
+  mini.ask = q => {
+    const m = {role: 'user', text: q};
+    if (mini.msgs.quote && !mini.msgs.length) m.quote = mini.msgs.quote;
+    mini.send(m);
+  };
+
+  /* ----- 본문에 붙이는 것: 절 제목 "설명", 그림 "설명", 눌러 보는 [11] ----- */
+  function sectionMsg(i, blocks) {
+    const lv = +blocks[i].tagName[1];
+    let end = i + 1;
+    while (end < blocks.length && !(/^H/.test(blocks[end].tagName) && +blocks[end].tagName[1] <= lv)) end++;
+    return {role: 'user', kind: 'section', text: '이 절 설명', quote: `"${srcText(i)}" 절: [[${i}]]부터 [[${end - 1}]]까지`};
+  }
+  function showRef(btn, i) {
+    const nums = [];
+    for (const m of btn.textContent.matchAll(/(\d+)(?:\s*[–-]\s*(\d+))?/g)) for (let n = +m[1]; n <= Math.min(+(m[2] || m[1]), +m[1] + 9); n++) if (refs[n]) nums.push(n);
+    const head = el('div');
+    for (const n of nums) {
+      const p = el('p', 'ref'), a = el('a', '', 'Google Scholar에서 찾기');
+      const t = refs[n].match(/[“"]([^”"]{8,})[”"]/);
+      a.href = 'https://scholar.google.com/scholar?q=' + encodeURIComponent((t ? t[1] : refs[n]).replace(/,$/, '').slice(0, 200));
+      a.target = '_blank'; a.rel = 'noopener noreferrer';
+      p.append(el('b', '', `[${n}] `), refs[n] + ' ', a); head.append(p);
+    }
+    const why = {role: 'user', kind: 'cite', text: '인용 이유', quote: `인용한 문단: [[${i}]] ${srcText(i).slice(0, 2500)}\n참고문헌:\n${nums.map(n => `[${n}] ${refs[n]}`).join('\n')}`};
+    const ask = button('why', '왜 인용했는지 알아보기', () => { ask.remove(); mini.send(why); });
+    const key = `c${i}|${btn.textContent}`;
+    if (!false) head.append(ask);
+    openPop(btn.getBoundingClientRect(), '참고문헌 ' + btn.textContent, key, null, head, 'cite', i);
+  }
+  function linkRefs(b, i) {
+    const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walk.nextNode()) nodes.push(walk.currentNode);
+    for (const node of nodes) {
+      const parts = node.data.split(/(\[\d{1,3}(?:\s*[,–-]\s*\d{1,3})*\](?:\s*[–-]\s*\[\d{1,3}\])?)/);
+      if (parts.length < 2) continue;
+      node.replaceWith(...parts.map((t, k) => k % 2 && refs[t.match(/\d+/)[0]] ? button('refnum', t, e => showRef(e.currentTarget, i)) : t));
+    }
+  }
+  function decorate() {
+    const blocks = R.blocks(), hasRefs = Object.keys(refs).length > 0;
+    blocks.forEach((b, i) => {
+      if (/^H/.test(b.tagName) && !/references|bibliography|acknowledg|참고\s*문헌/i.test(srcText(i))) {
+        const x = button('exp', '', () => openPop(x.getBoundingClientRect(), short(b.textContent, 60), 's' + i, sectionMsg(i, blocks), null, '', i));
+        x.innerHTML = icon('explain'); x.setAttribute('aria-label', '이 절 설명'); x.title = '이 절이 무슨 내용인지 설명';
+        b.append(x);
+      } else if (isFig(i)) {
+        const cap = b.querySelector('figcaption');
+        const x = button('exp figexp', '', () => openPop(x.getBoundingClientRect(), short(cap ? cap.textContent : '그림', 60), 'f' + i,
+          {role: 'user', kind: 'figure', text: '그림 설명', fig: i, quote: `[[${i}]] ${srcText(i)}`}, null, '', i));
+        const kind = /^\s*(table|표)/i.test(srcText(i)) ? '표(table)' : '그림(figure)', img = b.querySelector('img'), wrap = el('span', 'figbox');
+        x.dataset.t = `이 ${kind} 풀어서 설명받기`; x.setAttribute('aria-label', x.dataset.t); x.innerHTML = icon('explain');
+        img.replaceWith(wrap); wrap.append(img, x);
+        wrap.onpointerup = e => { if (e.pointerType !== 'mouse') wrap.classList.add('tap'); };   // 터치 화면에서는 그림을 누르면 나온다
+          // 이미지 위에 겹쳐 뜨므로 본문 자리를 차지하지 않는다
+      } else if (hasRefs && i < refStart && /^(P|LI)$/.test(b.tagName)) linkRefs(b, i);
+    });
+  }
+
+  const HL = {pink: '#ffd0ec', yellow: '#ffe066', green: '#b9efb5', blue: '#b5dcff'};
+  let hl = HL[R.ex.hl] ? R.ex.hl : 'yellow';
+  /* ----- 형광펜: 화면 글을 건드리지 않고 색만 칠한다 (CSS Custom Highlight) ----- */
+  const canPaint = !!(window.CSS && CSS.highlights && window.Highlight);
+  let marks = R.ex.marks || [], auto = R.ex.auto || null, autoOn = !!R.ex.autoOn && !!auto;
+  const sentences = t => {   // 문장마다 [시작, 끝]
+    const out = []; let from = 0;
+    for (const m of t.matchAll(/[.!?。]["”’')\]]*\s+(?=[A-Z가-힣“"‘(\[])/g)) {
+      const end = m.index + m[0].length;
+      if (/\b(Fig|Figs|Eq|Sec|et al|e\.g|i\.e|vs|No|Dr|Mr|[A-Z])\.\s*$/.test(t.slice(from, end))) continue;
+      out.push([from, m.index + m[0].trimEnd().length]); from = end;
+    }
+    if (from < t.length) out.push([from, t.length]);
+    return out;
+  };
+  /** 한쪽 글(원문/번역)의 위치를 다른 쪽 글의 같은 차례 문장으로 옮긴다 */
+  function mapTo(from, to, s, e) {
+    const a = sentences(from), b = sentences(to);
+    if (!a.length || !b.length) return [0, to.length];
+    const at = x => Math.max(0, a.findIndex(r => x < r[1] || r === a[a.length - 1]));
+    const conv = k => a.length === b.length ? k : Math.min(b.length - 1, Math.round(k * b.length / a.length));
+    return [b[conv(at(s))][0], b[conv(at(Math.max(s, e - 1)))][1]];
+  }
+  function rangeIn(b, s, e) {
+    const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), r = document.createRange();
+    let n = 0, open = false;
+    while (walk.nextNode()) {
+      const t = walk.currentNode, end = n + t.length;
+      if (!open && s < end) { r.setStart(t, Math.max(0, s - n)); open = true; }
+      if (open && e <= end) { r.setEnd(t, e - n); return r; }
+      n = end;
+    }
+    return null;
+  }
+  function paint() {
+    if (!canPaint) return;
+    const blocks = R.blocks(), view = R.view(), got = {new: [], method: [], result: [], pink: [], yellow: [], green: [], blue: []};
+    const add = (name, p, v, s, e) => {
+      if (!blocks[p]) return;
+      const text = blocks[p].textContent;
+      if (v !== view) [s, e] = mapTo(R.other(p), text, s, e);
+      const r = rangeIn(blocks[p], s, Math.min(e, text.length));
+      if (r) got[name].push(r);
+    };
+    if (autoOn) for (const a of auto) add(a.k, a.p, 'orig', a.s, a.e);
+    for (const m of marks) add(m.c || 'yellow', m.p, m.v, m.s, m.e);
+    for (const k of Object.keys(got)) CSS.highlights.set('pbt-' + k, new Highlight(...got[k]));
+    for (const k of Object.keys(HL)) CSS.highlights.get('pbt-' + k).priority = 1;
+  }
+  let autoBusy = null;
+  function autoState() {
+    const b = $('autobtn');
+    b.textContent = autoBusy ? '찾는 중…' : '오토 하이라이트';
+    b.setAttribute('aria-pressed', autoOn);
+    $('legend').hidden = !autoOn;
+  }
+  $('autobtn').hidden = !canPaint;
+  $('autobtn').onclick = async () => {
+    if (autoBusy) { autoBusy.abort(); return; }
+    if (!auto) {
+      const ctl = autoBusy = new AbortController();
+      autoState();
+      const got = await callAI([{role: 'user', kind: 'highlight', text: ''}], [], ctl.signal, () => {});
+      autoBusy = null;
+      const norm = t => t.toLowerCase().replace(/[^a-z0-9가-힣]+/g, ' ').trim();
+      const found = [];
+      for (const line of got.text.split('\n')) {
+        const m = line.match(/^\W*(\d+)\W*\|\s*(new|method|result)\s*\|\s*(.+)/);
+        if (!m || !src[+m[1]] || !/^(P|LI)$/.test(src[+m[1]].tagName)) continue;
+        const t = src[+m[1]].textContent, want = norm(m[3]).split(' ').slice(0, 5).join(' ');
+        const hit = sentences(t).find(([s, e]) => norm(t.slice(s, e)).includes(want));
+        if (hit) found.push({p: +m[1], k: m[2], s: hit[0], e: hit[1]});
+      }
+      if (!found.length) {
+        autoState();
+        if (!ctl.signal.aborted) { $('autobtn').textContent = '다시 시도'; $('autobtn').title = got.error || '핵심 문장을 찾지 못했습니다.'; }
+        return;
+      }
+      auto = found;
+    }
+    autoOn = !autoOn;
+    autoState(); paint(); R.put({marks, auto, autoOn});
+  };
+  function keepMarks() { paint(); listMarks(); R.put({marks, auto, autoOn}); }
+  function listMarks() {
+    const box = $('marks');
+    box.textContent = '';
+    $('marksempty').hidden = marks.length > 0;
+    for (const m of [...marks].sort((a, b) => a.p - b.p || a.s - b.s)) {
+      const row = Object.assign(el('div', 'markrow'), {mark: m}), jump = button('marktext', m.text, () => go(m.p));
+      jump.title = '본문에서 보기'; jump.style.borderColor = HL[m.c || 'yellow'];
+      const memo = el('textarea'); memo.rows = 1; memo.placeholder = '메모'; memo.value = m.note || ''; memo.setAttribute('aria-label', '메모');
+      memo.onchange = () => { m.note = memo.value.trim(); R.put({marks, auto, autoOn}); };
+      row.append(jump, memo, button('markdel', '지우기', () => { marks = marks.filter(x => x !== m); keepMarks(); }));
+      box.append(row);
+    }
+  }
+  $('pickmark').querySelector('.dot').onclick = e => {   // 점을 누르면 색이 바뀐다
+    e.stopPropagation();
+    const ks = Object.keys(HL); hl = ks[(ks.indexOf(hl) + 1) % ks.length];
+    e.target.style.background = HL[hl]; R.put({hl});
+  };
+  const addMark = () => {
+    const blocks = R.blocks(), r = picked.range;
+    for (let p = 0; p < blocks.length; p++) {
+      const b = blocks[p];
+      if (!r.intersectsNode(b) || b.tagName === 'FIGURE') continue;
+      const pos = (node, off) => { const x = document.createRange(); x.selectNodeContents(b); x.setEnd(node, off); return x.toString().length; };
+      const s = b.contains(r.startContainer) ? pos(r.startContainer, r.startOffset) : 0;
+      const e = b.contains(r.endContainer) ? pos(r.endContainer, r.endOffset) : b.textContent.length;
+      const text = b.textContent.slice(s, e).trim();
+      if (text) marks.push({p, v: R.view(), s, e, text: text.slice(0, 400), c: hl});
+    }
+    pick.hidden = true; getSelection().removeAllRanges(); picking(null);
+    keepMarks();
+  };
+  $('pickmark').onclick = addMark;
+  $('picknote').onclick = () => {   // 주석: 하이라이트하고 바로 메모를 쓴다
+    addMark(); openPanel(true); tab('marks');
+    const last = marks[marks.length - 1], t = [...$('marks').children].find(r => r.mark === last);
+    if (t) t.querySelector('textarea').focus();
+  };
+  /* ----- 해설 페이지: 논문을 풀어 쓴 한 장짜리 글 ----- */
+  let guide = R.ex.guide || '', guideBusy = null, guideErr = '';
+  const guideLines = t => {
+    const out = {hero: null, sections: [], bad: 0};
+    for (const line of t.split('\n')) {
+      if (!line.trim().startsWith('{')) continue;
+      try { const d = JSON.parse(line); if (d.hero) out.hero = d.hero; else if (d.title && Array.isArray(d.blocks)) out.sections.push(d); }
+      catch (e) { out.bad++; }
+    }
+    return out;
+  };
+  function guideState(n) {
+    const b = $('guidebtn');
+    b.textContent = guideBusy ? (n ? `해설 쓰는 중… ${n}절` : '해설 준비 중…') : guide ? '해설 열기' : '해설 페이지';
+    b.title = guideBusy ? '누르면 멈춥니다' : guide ? '만들어 둔 해설 페이지를 봅니다' : '이 논문을 풀어 쓴 해설 페이지를 만듭니다 (1~3분)';
+    b.classList.toggle('ready', !!guide && !guideBusy);
+    $('guideerr').textContent = guideErr; $('guideerr').hidden = !guideErr;
+    const again = guideFrame && guideFrame.contentDocument && guideFrame.contentDocument.getElementById('again');
+    if (again) { again.disabled = !!guideBusy; again.textContent = guideBusy ? (n ? `새로 쓰는 중… ${n}절` : '새로 쓰는 중…') : guideErr ? '실패: 다시 만들기' : '다시 만들기'; again.title = guideErr; }
+  }
+  async function makeGuide() {
+    const ctl = guideBusy = new AbortController();
+    guideErr = ''; guideState();
+    const figs = src.map((b, i) => i).filter(i => isFig(i) && srcText(i)).slice(0, 14);
+    const images = (await Promise.all(figs.map(i => figImage(i).catch(() => null)))).filter(Boolean);
+    const got = await callAI([{role: 'user', kind: 'guide', text: ''}], images, ctl.signal, g => guideState(guideLines(g.text.slice(0, g.text.lastIndexOf('\n') + 1)).sections.length));
+    guideBusy = null;
+    if (ctl.signal.aborted) { guideState(); return; }
+    const d = guideLines(got.text);
+    if (got.error) guideErr = got.error;
+    else if (!d.hero || d.sections.length < 4) guideErr = '해설 페이지를 완성하지 못했습니다. 다시 눌러 주세요.';
+    else { guide = got.text; R.put({guide}); }
+    guideState();
+  }
+  function guideHtml() {
+    const {hero, sections, bad} = guideLines(guide), used = new Map(), figs = new Set();
+    const h = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const arr = x => Array.isArray(x) ? x : [];
+    const rich = t => h(t).replace(/(\[\[\d+)[\d,\s]*\]\](?:\s*\[\[[\d,\s]+\]\])+/g, '$1]]').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\{ai\}/g, '<span class="tag">AI 해석</span>')
+      .replace(/\s*\[\[([\d,\s]+)\]\]/g, (m, ns) => ns.split(',').map(Number).filter(n => src[n]).map(n => {
+        if (!used.has(n)) used.set(n, used.size + 1);
+        return `<button type="button" class="ct" data-n="${n}" aria-label="근거 문단 보기">${used.get(n)}</button>`; }).join(''));
+    const block = b => {
+      if (b.p) return `<p>${rich(b.p)}</p>`;
+      if (b.h) return `<h3>${rich(b.h)}</h3>`;
+      if (b.key) return `<div class="key"><b class="k">${h(b.label || '핵심')}</b>${rich(b.key)}</div>`;
+      if (b.note) return `<div class="note"><b class="k">${h(/^AI/.test(b.label || '') ? b.label : 'AI 해석' + (b.label ? ' · ' + b.label : ''))}</b>${rich(b.note)}</div>`;
+      if (b.fig != null) {
+        const n = +b.fig;
+        if (!isFig(n) || figs.has(n)) return '';
+        figs.add(n);
+        const cap = srcText(n), read = arr(b.reading);
+        return `<figure><img src="${h(src[n].querySelector('img').getAttribute('src'))}" alt="${h(cap)}"><figcaption>${h(cap)}</figcaption></figure>${b.intro ? `<p>${rich(b.intro)}</p>` : ''}${read.length ? `<ol class="reading">${read.map(r => `<li><b>${rich(r.b)}</b>${rich(r.t)}</li>`).join('')}</ol>` : ''}`;
+      }
+      if (b.table) {
+        const num = new Set(arr(b.table.num)), hl = new Set(arr(b.table.hl)), c = i => num.has(i) ? ' class="n"' : '';
+        return `<div class="tbl"><table><tr>${arr(b.table.head).map((x, i) => `<th${c(i)}>${rich(x)}</th>`).join('')}</tr>${arr(b.table.rows).map((r, k) => `<tr${hl.has(k) ? ' class="hl"' : ''}>${arr(r).map((x, i) => `<td${c(i)}>${rich(x)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+      }
+      if (b.big) return `<div class="big">${arr(b.big).map(x => `<div><div class="v">${h(x.v)}</div><div class="l">${rich(x.l)}</div><div class="s">${rich(x.s)}</div></div>`).join('')}</div>`;
+      if (b.chain) return `<div class="chain">${arr(b.chain).map(x => `<div class="b${x.bad ? ' bad' : ''}"><small>${h(x.s)}</small>${rich(x.t)}</div>`).join('<div class="ar" aria-hidden="true">→</div>')}</div>`;
+      if (b.terms) return `<dl class="gl">${arr(b.terms).map(x => `<dt>${rich(x.t)}</dt><dd>${rich(x.d)}</dd>`).join('')}</dl>`;
+      if (b.list) { const t = b.ordered ? 'ol' : 'ul'; return `<${t}>${arr(b.list).map(x => `<li>${rich(x)}</li>`).join('')}</${t}>`; }
+      if (b.qa) return arr(b.qa).map(x => `<details><summary>${rich(x.q)}</summary><p>${rich(x.a)}</p></details>`).join('');
+      return '';
+    };
+    const top = `<header class="hero" id="start"><p class="eyebrow">${h(hero.eyebrow)}</p><h1>${h(hero.title)}</h1><p class="lede">${rich(hero.lede)}</p>
+<div class="sum"><h3>3분 요약</h3><ol>${arr(hero.summary).map(x => `<li><b>${h(x.k)}:</b> ${rich(x.t)}</li>`).join('')}</ol></div>
+<p class="how">읽는 법: 파란 상자는 그 절의 핵심입니다. 주황 상자와 <span class="tag">AI 해석</span> 표시는 논문에 적힌 내용이 아니라 AI가 덧붙인 해석입니다. 작은 번호를 누르면 근거가 된 논문 원문이 나옵니다.</p></header>`;
+    const body = sections.map((s, i) => `<section id="s${i}"><p class="eyebrow">${h(s.eyebrow)}</p><h2>${rich(s.title)}</h2>${s.blocks.map(block).join('\n')}</section>`).join('\n');
+    let grp = '';
+    const nav = sections.map((s, i) => { const g = s.group && s.group !== grp ? `<li class="grp">${h(grp = s.group)}</li>` : ''; return g + `<li><a href="#s${i}">${h(s.nav || s.title)}</a></li>`; }).join('');
+    const quotes = JSON.stringify(Object.fromEntries([...used.keys()].map(n => [n, srcText(n)]))).replace(/</g, '\\u003c');
+    const fonts = (document.querySelector('style').textContent.match(/@font-face\{[^}]+\}/g) || []).join('\n');
+    const orig = tpl.content.querySelector('.cover .ct');
+    return `<!DOCTYPE html><html lang="ko" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(hero.title)}</title><link rel="icon" href="${document.querySelector('link[rel=icon]').href}"><style>${fonts}
+:root{--bg:#f6f7fb;--surface:#fff;--fg:#151a2d;--muted:#596079;--line:#dde1ec;--accent:#1f4fd8;--accent-soft:#e6ecfd;--note:#8f5200;--note-soft:#fdf2e1;--code:#eef0f7;color-scheme:light}
+:root[data-theme=dark]{--bg:#10131f;--surface:#171b2b;--fg:#e6e8f2;--muted:#a2a8bf;--line:#2b3147;--accent:#8eaaff;--accent-soft:#1e2846;--note:#f1b665;--note-soft:#2e2414;--code:#1f2436;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;padding:0 16px 80px;background:var(--bg);color:var(--fg);font:500 17px/1.8 Pretendard,"Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:230px minmax(0,1fr);gap:56px}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:40px 0 24px;font-size:14px;line-height:1.5}
+nav ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+nav a{display:block;padding:5px 10px;border-radius:6px;color:var(--muted);text-decoration:none}
+nav a:hover,nav a:focus-visible,nav a[aria-current]{color:var(--accent);background:var(--accent-soft);outline:none}
+nav a[aria-current]{font-weight:700}
+nav .grp{margin-top:12px;padding-left:10px;font-size:12px;font-weight:700;color:var(--muted)}
+.bar{position:fixed;right:16px;top:14px;z-index:2;display:flex;gap:6px}
+.bar button{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--fg);font:500 14px/1 Pretendard,"Malgun Gothic",sans-serif;cursor:pointer}
+.bar button:hover{background:var(--accent-soft)}
+main{min-width:0;max-width:760px}
+.hero{padding:72px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--accent)}
+h1{margin:0 0 16px;font-size:clamp(32px,5.4vw,48px);line-height:1.22;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+h2{margin:0 0 18px;font-size:clamp(24px,3.4vw,30px);line-height:1.38;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+h3{margin:30px 0 8px;font-size:19px;line-height:1.45}
+.lede{margin:0;font-size:19px;color:var(--muted)}
+.how{margin:20px 0 0;font-size:15px;color:var(--muted)}
+section{padding:52px 0 8px}p{margin:0 0 16px}li{margin-bottom:6px}
+.sum{margin:28px 0 0;padding:22px 24px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.sum h3{margin-top:0}.sum ol{margin:0;padding-left:22px}
+.key,.note{margin:20px 0;padding:14px 18px;border-radius:8px}
+.key{background:var(--accent-soft)}.note{background:var(--note-soft)}
+.k{display:block;margin-bottom:2px;font-size:14px}.key .k{color:var(--accent)}.note .k{color:var(--note)}
+code{padding:1px 6px;border-radius:4px;background:var(--code);font:.88em Consolas,ui-monospace,monospace}
+figure{margin:26px 0;padding:12px;background:#fff;border:1px solid var(--line);border-radius:10px}
+figure img{display:block;max-width:100%;max-height:80vh;height:auto;margin:0 auto}
+figcaption{margin-top:10px;font-size:14px;line-height:1.6;color:#4b5168}
+.reading{display:grid;gap:14px;margin:0 0 16px;padding:0;list-style:none;counter-reset:r}
+.reading li{position:relative;margin:0;padding-left:42px;counter-increment:r}
+.reading li::before{content:counter(r);position:absolute;left:0;top:2px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--bg);font-size:14px;font-weight:700}
+.reading li>b:first-child{display:block}
+.tbl{margin:20px 0;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.55}
+th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--bg);color:var(--muted);font-size:14px}tr:last-child td{border-bottom:0}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.hl td{background:var(--accent-soft)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:22px 0}
+.big>div,.chain .b,details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.big .v{font-size:36px;line-height:1.2;font-weight:700;color:var(--accent)}.big .l{font-weight:700}.big .s{font-size:14px;color:var(--muted)}
+.chain{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+.chain .b{flex:1 1 150px;min-width:0;font-size:15px;line-height:1.55}
+.chain small{display:block;margin-bottom:4px;font-size:13px;color:var(--muted)}
+.chain .bad{border-color:var(--note);background:var(--note-soft)}.chain .ar{align-self:center;color:var(--muted);font-size:20px}
+.gl{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px 20px;margin:20px 0}.gl dt{font-weight:700}.gl dd{margin:0}
+details{margin:12px 0}summary{cursor:pointer;font-weight:700}details p{margin:10px 0 0}
+.tag{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:99px;background:var(--note-soft);color:var(--note);font-size:12px;line-height:1.6;font-weight:700;vertical-align:2px}
+.ct{min-width:20px;height:20px;margin-left:3px;padding:0 5px;border:0;border-radius:6px;background:var(--accent-soft);color:var(--accent);font:700 11px/20px Pretendard,sans-serif;vertical-align:3px;cursor:pointer}
+.ct:hover{background:var(--accent);color:var(--bg)}
+dialog{width:min(640px,calc(100vw - 32px));max-height:70vh;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font-size:16px;line-height:1.7}
+dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 8px;font-size:15px;color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav{position:static;max-height:none;padding:64px 0 16px;border-bottom:1px solid var(--line)}nav ol{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}nav .grp{grid-column:1/-1}.hero{padding-top:32px}.gl{grid-template-columns:minmax(0,1fr);gap:2px}.gl dd{margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{.bar,nav,.ct{display:none}.wrap{display:block}body{background:#fff}}
+</style></head><body>
+<div class="bar"><button type="button" id="back" hidden>← 논문으로 돌아가기</button><button type="button" id="again" hidden>다시 만들기</button><button type="button" id="save">HTML 저장</button><button type="button" id="theme">어둡게</button></div>
+<div class="wrap"><nav aria-label="목차"><ol><li><a href="#start">한눈에 보기</a></li>${nav}</ol></nav><main>${top}
+${body}
+<footer><p>원문: ${h(orig ? orig.textContent : document.title)}</p><p>AI(Claude)가 논문을 읽고 쓴 해설입니다. 틀린 곳이 있을 수 있으니 중요한 내용은 근거 번호로 원문을 확인하세요. 그림은 모두 논문에서 가져왔습니다.</p>${bad ? `<p>${bad}개 절은 만드는 중 깨져서 빠졌습니다.</p>` : ''}</footer></main></div>
+<dialog id="q"><h3>근거가 된 논문 원문</h3><p id="qt"></p><form method="dialog" class="bar" style="position:static;justify-content:flex-end"><button>닫기</button></form></dialog>
+<script type="application/json" id="quotes">${quotes}<\/script>
+<script>(function(){
+var $=function(i){return document.getElementById(i)},root=document.documentElement,Q=JSON.parse($('quotes').textContent);
+function theme(t){root.dataset.theme=t;$('theme').textContent=t==='dark'?'밝게':'어둡게';try{localStorage.setItem('guide-theme',t)}catch(e){}}
+var t='light';try{t=localStorage.getItem('guide-theme')||t}catch(e){}theme(t);
+$('theme').onclick=function(){theme(root.dataset.theme==='dark'?'light':'dark')};
+document.addEventListener('click',function(e){var c=e.target.closest('.ct');if(c){$('qt').textContent=Q[c.dataset.n];$('q').showModal()}else if(e.target===$('q'))$('q').close()});
+$('save').onclick=function(){var c=root.cloneNode(true);c.dataset.theme='light';c.querySelector('#again').hidden=c.querySelector('#back').hidden=true;c.querySelector('dialog').removeAttribute('open');[].forEach.call(c.querySelectorAll('[aria-current]'),function(a){a.removeAttribute('aria-current')});
+var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>'+c.outerHTML],{type:'text/html'}));a.download=document.title.replace(/[\\\\/:*?"<>|]+/g,' ').trim()+'.html';a.click()};
+if(window.parent!==window){var tell=function(m){window.parent.postMessage({pbtGuide:m},'*')};$('again').hidden=$('back').hidden=false;$('back').onclick=function(){tell('back')};$('again').onclick=function(){if(confirm('해설을 새로 만들까요? 1~3분 걸리고, 지금 해설은 새 것으로 바뀝니다.'))tell('again')};document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('q').open)tell('back')})}
+var links=[].slice.call(document.querySelectorAll('nav a')),secs=links.map(function(a){return $(a.hash.slice(1))});
+function here(){var k=0;secs.forEach(function(s,i){if(s.getBoundingClientRect().top<140)k=i});links.forEach(function(a,i){if(i===k)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')})}
+addEventListener('scroll',here,{passive:true});here();
+links.forEach(function(a,i){a.onclick=function(e){e.preventDefault();secs[i].scrollIntoView()}});
+})()<\/script></body></html>`;
+  }
+  // 해설은 같은 창에서 논문 대신 보여 준다. 논문 화면은 뒤에 그대로 있어 읽던 자리로 돌아온다
+  let guideFrame = null;
+  function openGuide(push = true) {
+    if (guideFrame) guideFrame.remove();
+    guideFrame = el('iframe', 'guideview');
+    guideFrame.title = '해설 페이지';
+    document.body.append(guideFrame);
+    const d = guideFrame.contentDocument;   // srcdoc 은 뒤로 가기 기록을 하나 더 만들어, 직접 써 넣는다
+    d.open(); d.write(guideHtml()); d.close();
+    guideFrame.contentWindow.focus();
+    pop.hidden = pick.hidden = true;
+    if (push) history.pushState({guide: 1}, '');
+  }
+  function closeGuide() {
+    if (!guideFrame) return;
+    guideFrame.remove(); guideFrame = null;
+    R.main.focus({preventScroll: true});
+  }
+  addEventListener('popstate', e => { if (e.state && e.state.guide && guide) openGuide(false); else closeGuide(); });
+  addEventListener('message', e => {
+    if (!guideFrame || e.source !== guideFrame.contentWindow || !e.data) return;
+    if (e.data.pbtGuide === 'back') { if (history.state && history.state.guide) history.back(); else closeGuide(); }
+    if (e.data.pbtGuide === 'again' && !guideBusy) makeGuide().then(() => { if (guideFrame && !guideErr) openGuide(false); });
+  });
+  if (history.state && history.state.guide && guide) openGuide(false);   // 해설을 보다가 새로고침한 경우
+  $('guidebtn').hidden = false;
+  $('guidebtn').onclick = () => { if (guideBusy) guideBusy.abort(); else if (guide && !guideErr) openGuide(); else makeGuide(); };
+  guideState();
+
+  const TABS = {ask: '요약과 토론', quiz: '퀴즈', marks: '하이라이트', cards: '설명', note: '노트'};
+  function tab(name) {
+    for (const k of Object.keys(TABS)) { $('view' + k).hidden = k !== name; $('rail' + k).setAttribute('aria-selected', k === name); }
+    $('aititle').textContent = TABS[name];
+    if (name === 'ask') drawSum();
+  }
+  for (const [k, ic] of [['ask', 'chat'], ['quiz', 'quiz'], ['marks', 'mark'], ['cards', 'explain'], ['note', 'note']]) {
+    const b = $('rail' + k); b.insertAdjacentHTML('afterbegin', icon(ic)); b.title = TABS[k]; b.setAttribute('aria-label', TABS[k]); b.onclick = () => tab(k);
+  }
+  $('note').value = R.ex.note || '';
+  $('note').oninput = () => { clearTimeout($('note').t); $('note').t = setTimeout(() => R.put({note: $('note').value}), 400); };
+  $('note').onblur = () => R.put({note: $('note').value});
+
+  /* ----- 퀴즈 ----- */
+  let quiz = R.ex.quiz || null, quizBusy = null, quizErr = '';
+  const qset = {n: 5, hard: false};
+  for (const b of $('quizset').querySelectorAll('[data-n],[data-hard]')) b.onclick = () => {
+    if (b.dataset.n) qset.n = +b.dataset.n; else qset.hard = b.dataset.hard === '1';
+    drawQuiz();
+  };
+  function drawQuiz() {
+    for (const b of $('quizset').querySelectorAll('[data-n]')) b.setAttribute('aria-pressed', +b.dataset.n === qset.n);
+    for (const b of $('quizset').querySelectorAll('[data-hard]')) b.setAttribute('aria-pressed', (b.dataset.hard === '1') === qset.hard);
+    $('quizgo').textContent = quizBusy ? '멈추기' : quiz ? '새 퀴즈 만들기' : '퀴즈 만들기';
+    const box = $('quizlist'), items = quiz ? quiz.items : [];
+    box.textContent = '';
+    if (quizBusy) box.append(el('p', 'aiwait', `문제를 만들고 있습니다… ${items.length}/${qset.n}`));
+    if (quizErr) box.append(el('p', 'aierr', quizErr));
+    const solved = items.filter((q, i) => quiz.picks[i] != null);
+    if (items.length && solved.length === items.length) box.append(el('p', 'score', `${items.length}문제 중 ${items.filter((q, i) => quiz.picks[i] === q.answer).length}문제를 맞혔습니다`));
+    items.forEach((q, i) => {
+      const f = el('fieldset', 'quizq'), mine = quiz.picks[i];
+      f.append(el('legend', '', `${i + 1}. ${q.q}`));
+      q.options.forEach((o, k) => {
+        const b = button(mine == null ? '' : k === q.answer ? 'right' : k === mine ? 'wrong' : '', o, () => { quiz.picks[i] = k; R.put({quiz}); drawQuiz(); });
+        b.disabled = mine != null; f.append(b);
+      });
+      if (mine != null) {
+        const w = el('p', 'why2', (mine === q.answer ? '정답입니다. ' : '틀렸습니다. ') + q.why + ' ');
+        if (R.blocks()[q.p]) w.append(button('cite', '[본문 보기]', () => go(q.p)));
+        f.append(w);
+      }
+      box.append(f);
+    });
+  }
+  $('quizgo').onclick = async () => {
+    if (quizBusy) { quizBusy.abort(); return; }
+    const ctl = quizBusy = new AbortController(), old = quiz, items = t => t.split('\n').map(l => { try { return JSON.parse(l); } catch (e) { return null; } })
+      .filter(q => q && q.q && Array.isArray(q.options) && q.options.length > 1 && q.options[q.answer] != null).slice(0, qset.n);
+    quizErr = ''; quiz = {items: [], picks: {}}; drawQuiz();
+    const got = await callAI([{role: 'user', kind: 'quiz', text: `문제 ${qset.n}개, 난이도 ${qset.hard ? '어려움' : '쉬움'}`}], [], ctl.signal, g => { const n = items(g.text.slice(0, g.text.lastIndexOf('\n') + 1)); if (n.length !== quiz.items.length) { quiz.items = n; drawQuiz(); } });
+    quizBusy = null; quiz.items = items(got.text);
+    if (!quiz.items.length) { quiz = old; quizErr = ctl.signal.aborted ? '' : got.error || '문제를 만들지 못했습니다. 다시 눌러 주세요.'; }
+    R.put({quiz}); drawQuiz();
+  };
+
+  tab('ask'); listMarks(); autoState(); listCards(); drawQuiz();
+  R.onShow(() => { decorate(); paint(); });
+
+  $('aibtn').hidden = false;
+  $('aibtn').onclick = () => openPanel(panel.hidden);
+  $('aiclose').onclick = () => openPanel(false);
+  side.load((R.ex.ai || []).filter((m, i, a) => m.kind !== 'summary' && !(i && a[i - 1].kind === 'summary')));   // 예전 요약은 새 요약 칸이 대신한다
+}
 
 function buildReaderHtml(origParts, trParts) {
   const json = JSON.stringify({orig: origParts, tr: trParts, key: readerKey(), init: readReaderState()}).replace(/</g, '\\u003c');
@@ -1069,6 +2444,7 @@ function buildReaderHtml(origParts, trParts) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(S.title)}</title>
+<link rel="icon" href="${document.querySelector('link[rel=icon]').href}">
 <style>${readerFontCss}${EXPORT_CSS}</style>
 </head>
 <body>
@@ -1082,13 +2458,57 @@ function buildReaderHtml(origParts, trParts) {
 <button type="button" id="pbt-small" aria-label="글자 작게" title="글자 작게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span aria-hidden="true">가</span><button type="button" id="pbt-big" aria-label="글자 크게" title="글자 크게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
 </div>
 ${trParts ? '<button type="button" id="pbt-orig">원문 보기</button>' : ''}
+<button type="button" id="pbt-autobtn" aria-pressed="false" title="새로운 점·방법·결과 문장을 찾아 색칠" hidden>오토 하이라이트</button>
+<button type="button" id="pbt-aibtn" aria-controls="pbt-ai" aria-expanded="false" hidden>요약·토론</button>
+<button type="button" id="pbt-guidebtn" title="이 논문을 풀어 쓴 해설 페이지를 만듭니다 (1~3분)" hidden>해설 페이지</button>
 </header>
 ${hint ? `<p class="hint">${hint}</p>` : ''}
+<p class="guideerr" id="pbt-guideerr" role="alert" hidden></p>
+<p class="legend" id="pbt-legend" hidden><i class="new"></i>새로운 점 <i class="method"></i>방법 <i class="result"></i>결과</p>
 <div class="mid">
 <nav class="toc" id="pbt-toc" aria-label="목차"></nav>
 <main id="pbt-main" tabindex="0" aria-label="본문">
 <article class="book" id="pbt-article"></article>
 </main>
+<aside class="ai notranslate" translate="no" id="pbt-ai" aria-label="요약·토론" hidden>
+<div class="aigrip" id="pbt-aigrip" role="separator" aria-orientation="vertical" aria-label="창 폭 조절" title="끌어서 폭 조절 (두 번 누르면 처음 폭)" tabindex="0"></div>
+<div class="aimain">
+<div class="aihead"><h2 id="pbt-aititle"></h2><button type="button" id="pbt-aiclose" class="ic" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<p class="orphan" id="pbt-orphan" hidden>Transight 탭이 닫혀 있어 새 대화와 메모가 저장되지 않습니다. Transight를 다시 열고 라이브러리에서 이 논문을 다시 열어 주세요.</p>
+<div class="aiview" id="pbt-viewask">
+<div class="aiscroll">
+<p id="pbt-sumerr" class="ainote" hidden></p>
+<div class="aiempty" id="pbt-aiempty"><button type="button" id="pbt-aisum">논문 요약하기</button></div>
+<div id="pbt-sums"></div>
+<details class="fold talk" open><summary>토론<span class="acts"><button type="button" class="ib" id="pbt-newtalk" aria-label="대화 지우기" title="대화 지우기" hidden></button></span></summary>
+<div class="ailog" id="pbt-ailog" aria-live="polite"></div></details>
+</div>
+<div class="ideas" id="pbt-ideas" hidden></div>
+<div class="aiask"><textarea id="pbt-aiinput" rows="2" aria-label="질문" placeholder="무엇이든 질문하세요."></textarea><div class="askrow"><button type="button" class="round" id="pbt-bulb" aria-label="질문 추천" title="질문 추천" hidden></button><button type="button" class="round go" id="pbt-aisend"></button></div></div>
+<p class="caution">AI는 실수할 수 있으니 원문에서 확인하세요</p>
+</div>
+<div class="aiview pad" id="pbt-viewquiz" hidden><div class="quizset" id="pbt-quizset"><p>문제 수</p><div class="seg"><button type="button" data-n="5">5</button><button type="button" data-n="10">10</button><button type="button" data-n="15">15</button></div><p>난이도</p><div class="seg"><button type="button" data-hard="0">쉬움</button><button type="button" data-hard="1">어려움</button></div><button type="button" class="black" id="pbt-quizgo"></button></div><div id="pbt-quizlist"></div></div>
+<div class="aiview" id="pbt-viewmarks" hidden><p class="marksempty" id="pbt-marksempty">본문을 끌어 선택하고 "하이라이트"나 "주석"을 누르면 여기에 모입니다.</p><div class="marks" id="pbt-marks"></div></div>
+<div class="aiview" id="pbt-viewcards" hidden><p class="marksempty" id="pbt-cardsempty">본문의 글, 절 제목, 그림에서 받은 설명이 여기에 카드로 모입니다.</p><div class="marks" id="pbt-cards"></div></div>
+<div class="aiview" id="pbt-viewnote" hidden><textarea id="pbt-note" aria-label="노트" placeholder="여기에 자유롭게 기록해보세요"></textarea></div>
+</div>
+<div class="rail" role="tablist" aria-orientation="vertical"><button type="button" role="tab" id="pbt-railask"></button><button type="button" role="tab" id="pbt-railquiz"></button><button type="button" role="tab" id="pbt-railmarks"></button><button type="button" role="tab" id="pbt-railcards"><i hidden></i></button><button type="button" role="tab" id="pbt-railnote"></button></div>
+</aside>
+</div>
+<div id="pbt-aipick" class="notranslate" translate="no" role="toolbar" aria-orientation="vertical" aria-label="선택한 글" hidden>
+<button type="button" id="pbt-pickexp" data-ic="explain" data-k="E">설명<kbd>E</kbd></button>
+<button type="button" id="pbt-pickinfo" data-ic="infographic" data-k="I">인포그래픽<kbd>I</kbd></button>
+<button type="button" id="pbt-pickmark" data-ic="mark" data-k="H">하이라이트<span class="dot" title="색 바꾸기"></span><kbd>H</kbd></button>
+<button type="button" id="pbt-picktr" data-ic="translate" data-k="T">번역<kbd>T</kbd></button>
+<button type="button" id="pbt-picknote" data-ic="note" data-k="C">주석<kbd>C</kbd></button>
+<button type="button" id="pbt-pickask" data-ic="chat" data-k="Enter">AI에게 질문<kbd>Enter</kbd></button>
+</div>
+<div class="keydef notranslate" translate="no" id="pbt-keydef" role="status" hidden></div>
+<div class="pop notranslate" translate="no" id="pbt-pop" role="dialog" aria-labelledby="pbt-poptitle" hidden>
+<div class="pophead" id="pbt-pophead"><span class="popic" id="pbt-popic" aria-hidden="true"></span><b id="pbt-poptitle"></b><button type="button" id="pbt-poptrash" class="ic" aria-label="설명 삭제" title="설명 삭제"></button><button type="button" id="pbt-popclose" class="ic" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="popbody" id="pbt-popbody"><div class="popextra" id="pbt-popextra" hidden></div><div class="ailog" id="pbt-poplog" aria-live="polite"></div></div>
+<div class="popmore" id="pbt-popmore" hidden><button type="button" id="pbt-popretry" hidden>다시 시도</button></div>
+<div class="aiask"><textarea id="pbt-popinput" rows="1" aria-label="이어서 질문" placeholder="이어서 궁금한 점을 물어보세요."></textarea><button type="button" class="round go" id="pbt-popsend"></button></div>
 </div>
 <script type="application/json" id="pbt-data">${json}<\/script>
 <script>
@@ -1098,15 +2518,18 @@ ${hint ? `<p class="hint">${hint}</p>` : ''}
   var $ = function(i){ return document.getElementById('pbt-' + i); };
   var art = $('article'), main = $('main'), orig = $('orig'), toc = $('toc');
   // 읽던 자리 = 화면 맨 위에 걸린 문단 번호(at)와 그 문단에서 지나간 비율(off)
-  var showOrig = !data.tr, at = -1, off = 0, fs = 18, width = 800, wantToc = true, timer = 0, blocks = [], heads = [];
+  var showOrig = !data.tr, at = -1, off = 0, fs = 18, width = 800, wantToc = true, timer = 0, blocks = [], heads = [], onShow = null, other = [];
+  var ex = {};   // AI 창이 저장하는 것: 대화·요약·설명 카드·형광펜·퀴즈·노트 등
   var st = data.init;   // 새로고침이면 window.name, 번역기에서 다시 열면 번역기가 넘겨준 값
   try { var ws = JSON.parse(window.name); if (ws.key === data.key) st = ws; } catch (e) {}
-  if (st) { fs = st.size || 18; showOrig = !data.tr || !!st.orig; if (st.v >= 5) { width = st.width || 800; wantToc = st.toc !== false; } if (st.v === 5 && st.key === data.key) { at = st.at; off = st.off || 0; } }
+  if (st) { fs = st.size || 18; showOrig = !data.tr || !!st.orig; if (st.v >= 5) { width = st.width || 800; wantToc = st.toc !== false; } if (st.v === 5 && st.key === data.key) { at = st.at; off = st.off || 0; } ex = st.ex || {}; }
   function save() {
-    var v = {v: 5, key: data.key, at: at, off: off, size: fs, width: width, toc: wantToc, orig: showOrig};
+    if (!window.opener || window.opener.closed) $('orphan').hidden = false;   // 저장은 번역기 탭이 맡는다
+    var v = {v: 5, key: data.key, at: at, off: off, size: fs, width: width, toc: wantToc, orig: showOrig, ex: ex};
     window.name = JSON.stringify(v);
     try { if (window.opener) window.opener.postMessage({pbtState: v}, '*'); } catch (e) {}
   }
+  function pickBlocks(root) { return [].filter.call(root.querySelectorAll('h1,h2,h3,p,li,pre,figure'), function(e){ return !e.closest('.cover'); }); }
   function topOf(el) { return el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop; }
   function mark() {
     var t = main.scrollTop; at = -1; off = 0;
@@ -1153,7 +2576,7 @@ ${hint ? `<p class="hint">${hint}</p>` : ''}
   }
   function show() {
     art.innerHTML = (showOrig ? data.orig : data.tr).map(function(h){ return '<section>' + h + '</section>'; }).join('');
-    blocks = [].filter.call(art.querySelectorAll('h1,h2,h3,p,li,pre,figure'), function(e){ return !e.closest('.cover'); });
+    blocks = pickBlocks(art);
     heads = blocks.filter(function(e){ return /^H/.test(e.tagName); });
     toc.textContent = '';
     $('tocbtn').hidden = heads.length < 3;   // 제목이 거의 없는 문서에는 목차를 두지 않는다
@@ -1165,6 +2588,11 @@ ${hint ? `<p class="hint">${hint}</p>` : ''}
       toc.appendChild(a);
     });
     if (orig) orig.textContent = showOrig ? '번역 보기' : '원문 보기';
+    if (data.tr) {   // 지금 보는 글의 반대쪽(원문/번역) 문단들
+      var ot = document.createElement('template'); ot.innerHTML = (showOrig ? data.tr : data.orig).join('');
+      other = pickBlocks(ot.content).map(function(e){ return e.textContent; });
+    }
+    if (onShow) onShow();
     fit(); restore();
     var a0 = at, o0 = off;   // 그림 크기와 글꼴이 정해지면 같은 자리로 다시 맞춘다 (그사이 움직였으면 그대로)
     Promise.all([].map.call(art.querySelectorAll('img'), function(m){ return m.decode ? m.decode().catch(function(){}) : 0; }).concat(document.fonts ? document.fonts.ready : 0))
@@ -1197,6 +2625,18 @@ ${hint ? `<p class="hint">${hint}</p>` : ''}
   var tp = document.createElement('template'); tp.innerHTML = (data.tr || data.orig)[0];
   var ct = tp.content.querySelector('.cover .ct');
   if (ct) { $('title').textContent = ct.textContent; document.title = ct.textContent; }
+  ${AI_TOKEN ? `(${readerAi})({url: ${JSON.stringify(AI_URL)}, token: ${JSON.stringify(AI_TOKEN)}, data: data, main: main, art: art, toc: toc, ex: ex, pickBlocks: pickBlocks,
+    put: function(o){ Object.assign(ex, o); save(); },
+    blocks: function(){ return blocks; },
+    view: function(){ return showOrig ? 'orig' : 'tr'; },
+    other: function(i){ return other[i] || ''; },
+    onShow: function(fn){ onShow = fn; mark(); fn(); restore(); },
+    keepPlace: function(fn){ mark(); fn(); w0 = main.clientWidth; fit(); restore(); },
+    goTo: function(n){
+      var b = blocks[n]; if (!b) return;
+      main.scrollTop = topOf(b) - main.clientHeight / 4;
+      b.classList.remove('found'); void b.offsetWidth; b.classList.add('found');
+    }});` : ''}
 })();
 <\/script>
 </body>
@@ -1321,35 +2761,237 @@ function setOpenBtn(text, ready) {
   $('#coverBtn').disabled = !ready || !S.reader;
 }
 
-// 번역 결과를 이 PC 의 브라우저에 보관해(최근 10개) 같은 PDF 를 다시 올리면 바로 연다. 저장이 안 되면 그냥 새로 번역한다
-const cacheKey = f => ['v1', f.name, f.size, f.lastModified].join('|');
-function cacheRun(mode, fn) {
+// 내 라이브러리: 번역 결과(books)·목록(meta)·대화와 형광펜(notes)을 이 PC 의 브라우저에 보관한다. 저장이 안 되면 그냥 새로 번역한다
+const cacheKey = f => f.libKey || ['v1', f.name, f.size, f.lastModified].join('|');
+function dbRun(mode, fn) {
   return new Promise((res, rej) => {
-    const o = indexedDB.open('pdf-translator', 6);
-    o.onupgradeneeded = () => {
-      if (o.result.objectStoreNames.contains('books')) o.result.deleteObjectStore('books');
-      o.result.createObjectStore('books', {keyPath: 'key'}).createIndex('at', 'at');
+    const o = indexedDB.open('pdf-translator', 7);
+    o.onupgradeneeded = ev => {
+      const db = o.result, has = n => db.objectStoreNames.contains(n);
+      if (ev.oldVersion < 6 && has('books')) db.deleteObjectStore('books');
+      if (!has('books')) db.createObjectStore('books', {keyPath: 'key'}).createIndex('at', 'at');
+      const meta = db.createObjectStore('meta', {keyPath: 'key'});
+      db.createObjectStore('notes', {keyPath: 'key'});
+      if (ev.oldVersion === 6) o.transaction.objectStore('books').openCursor().onsuccess = e => {   // 전에 보관한 논문을 목록에 올린다
+        const c = e.target.result;
+        if (c) { meta.put(bookMeta(c.value)); c.continue(); }
+      };
     };
     o.onerror = () => rej(o.error);
+    o.onblocked = () => rej(new Error('다른 탭에서 예전 화면을 쓰고 있습니다.'));
     o.onsuccess = () => {
-      const db = o.result, tx = db.transaction('books', mode);
-      const out = fn(tx.objectStore('books'));
+      const db = o.result, tx = db.transaction(['books', 'meta', 'notes'], mode);
+      const out = fn(n => tx.objectStore(n));
       tx.oncomplete = () => { db.close(); res(out && out.result); };
       tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); };
     };
   });
 }
-const cacheGet = f => cacheRun('readonly', st => st.get(cacheKey(f))).catch(() => null);
-const cachePut = (f, book) => cacheRun('readwrite', st => {
-  st.put({...book, key: cacheKey(f), at: Date.now()});
-  let kept = 0;
-  st.index('at').openKeyCursor(null, 'prev').onsuccess = ev => {
-    const c = ev.target.result;
-    if (!c) return;
-    if (++kept > 10) st.delete(c.primaryKey);
-    c.continue();
+const BOOK_VER = 2;   // 표·그림 추출이나 번역 규칙이 바뀌면 올린다 (2: 가로줄 표를 통째로)
+/** 새로 만든 본문은 문단 번호가 달라진다. 하이라이트는 글로 다시 찾아 붙이고, 번호에 기대던 것은 지운다 */
+async function moveNotes(key, book) {
+  const old = notes[key];
+  if (!old) return;
+  const texts = parts => { const t = document.createElement('template'); t.innerHTML = parts.join(''); return [...t.content.querySelectorAll('h1,h2,h3,p,li,pre,figure')].filter(e => !e.closest('.cover')).map(e => e.textContent); };
+  const side = {tr: texts(book.ko), orig: texts(book.orig)};
+  const marks = (old.marks || []).map(m => { const p = side[m.v].findIndex(t => t.includes(m.text)); return p < 0 ? null : {...m, p, s: side[m.v][p].indexOf(m.text), e: side[m.v][p].indexOf(m.text) + m.text.length}; }).filter(Boolean);
+  const ai = (old.ai || []).map(m => ({...m, text: (m.text || '').replace(/\s*\[\[[\d,\s]+\]\]|\{\{[^}]*\}\}/g, ''), fig: undefined}));
+  const bare = t => (t || '').replace(/\s*\[\[[\d,\s]+\]\]|\{\{[^}]*\}\}/g, '');
+  const cards = (old.cards || []).map(c => ({...c, at: side.orig.findIndex(t => c.src && t.includes(c.src)), fig: undefined, msgs: c.msgs.map(m => ({...m, text: bare(m.text), quote: undefined, fig: undefined}))}));
+  notes[key] = {...old, marks, ai, cards, sum: bare(old.sum), auto: null, autoOn: false, guide: '', quiz: null};
+  await dbRun('readwrite', st => { st('notes').put(notes[key]); }).catch(() => {});
+}
+function bookMeta(b) {
+  const [, ...rest] = b.key.split('|'), lastModified = +rest.pop(), size = +rest.pop();
+  const t = document.createElement('template'); t.innerHTML = b.ko[0];
+  const ct = t.content.querySelector('.cover .ct');
+  return {key: b.key, name: rest.join('|'), size, lastModified, title: b.title, ko: ct ? ct.textContent : b.title, pages: b.pages, cover: b.cover, at: b.at, folder: '', ...guessInfo(b, rest.join('|'))};
+}
+const cacheGet = async f => {
+  try {
+    const hit = await dbRun('readonly', st => st('books').get(cacheKey(f)));
+    if (hit) return hit;
+    const same = (await dbRun('readonly', st => st('meta').getAll())).find(m => m.name === f.name && m.size === f.size);   // 복사해 날짜만 달라진 같은 파일
+    if (!same) return null;
+    f.libKey = same.key;
+    return await dbRun('readonly', st => st('books').get(same.key));
+  } catch (e) { return null; }
+};
+const cachePut = (f, book) => {
+  const b = {...book, ver: BOOK_VER, key: cacheKey(f), at: Date.now()};
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // 디스크가 부족해도 브라우저가 지우지 않게
+  return dbRun('readwrite', st => {
+    st('books').put(b);
+    const old = st('meta').get(b.key);
+    old.onsuccess = () => st('meta').put({...bookMeta(b), ...Object.fromEntries(MINE.filter(k => old.result && old.result[k] !== undefined).map(k => [k, old.result[k]]))});
+  }).then(showLibrary).catch(e => {
+    console.warn('라이브러리 저장 실패:', e);
+    setNotice('라이브러리에 저장하지 못했습니다. 지금 읽을 수는 있지만 다음에는 PDF를 다시 골라야 합니다.');
+  });
+};
+
+/* ---------- 내 라이브러리 화면 ---------- */
+const lib = {all: [], place: '', q: '', view: 'table', sort: 'added', folders: [], pick: null};   // place: ''=전체, '#recent'=최근 열어본, 그 밖에는 폴더 이름
+try { Object.assign(lib, JSON.parse(localStorage.getItem('pbt-lib') || '{}')); } catch (e) { /* 처음 값으로 */ }
+if (!['table', 'card'].includes(lib.view)) lib.view = 'table';
+lib.folders = lib.folders || [];
+const MINE = ['folder', 'tags', 'stars', 'memo', 'authors', 'year', 'venue', 'opened'];   // 사용자가 고칠 수 있는 칸: 다시 번역해도 지키는 것
+const metaSave = m => dbRun('readwrite', st => { st('meta').put(m); });
+/** 저자와 연도를 짐작한다 (틀리면 상세 정보에서 고칠 수 있다) */
+function guessInfo(b, name) {
+  const t = document.createElement('template'); t.innerHTML = b.orig.slice(0, 2).join('');
+  const first = [...t.content.querySelectorAll('p,h2,h3')].filter(e => !e.closest('.cover')).slice(0, 6).map(e => e.textContent.trim());
+  const flat = x => x.toLowerCase().replace(/[^a-z0-9가-힣]/g, ''), title = flat(b.title);
+  // 첫머리 글 가운데 사람 이름이 가장 많이 나오는 것을 저자 줄로 본다
+  const names = x => x.replace(/[∗*†‡§¶\d]+/g, ',').split(/\s*(?:,|\band\b|;)\s*/).map(n => n.trim()).filter(n => /^\p{Lu}[\p{L}.'’-]*(\s+(?:\p{Lu}[\p{L}.'’-]*|de|da|del|der|den|van|von|la|le|bin|al)){1,4}$/u.test(n) && !/universi|institut|department|laborator|college|school|center|centre|research|security|ieee|member|fellow|version|abstract|introduction|germany|china|singapore|australia|states|kingdom|korea/i.test(n));
+  const people = first.filter(x => x.length < 700 && !title.includes(flat(x).slice(0, 20)) && !/^(abstract|index terms|keywords)/i.test(x)).map(names).sort((a, b) => b.length - a.length)[0] || [];
+  if (people.length < 2) people.length = 0;   // 한 사람만 잡히면 잘못 읽은 것일 때가 많다. 틀린 값보다 빈칸이 낫다
+  const y = (name.match(/(?:19|20)\d\d(?!\d)/g) || []).map(Number).filter(n => n >= 1950 && n <= new Date().getFullYear() + 1).pop();
+  return {authors: people.join(', '), year: y ? String(y) : ''};
+}
+const ago = at => {
+  const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5);
+  return d <= 0 ? '오늘' : d === 1 ? '어제' : d < 30 ? d + '일 전' : new Date(at).toLocaleDateString('ko-KR');
+};
+async function showLibrary() {
+  try { lib.all = await dbRun('readonly', st => st('meta').getAll()); } catch (e) { console.warn('라이브러리를 읽지 못함:', e); }
+  for (const m of lib.all.filter(x => x.guess !== 2 && (!x.authors || /외 \d+명$/.test(x.authors)))) {   // 전에 저장한 논문의 저자·연도를 채운다
+    const b = await dbRun('readonly', st => st('books').get(m.key)).catch(() => null);
+    const g = b ? guessInfo(b, m.name) : {authors: '', year: ''};
+    Object.assign(m, {authors: g.authors, year: m.year || g.year, guess: 2});
+    metaSave(m).catch(() => {});
+  }
+  drawLibrary();
+}
+const authorsShort = a => { const x = (a || '').split(/\s*,\s*/).filter(Boolean); return x.length > 3 ? `${x[0]} 외 ${x.length - 1}명` : x.join(', '); };
+const starRow = m => `<span class="stars" role="group" aria-label="평점">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" class="${n <= (m.stars || 0) ? 'on' : ''}" aria-label="${n}점">★</button>`).join('')}</span>`;
+function setStars(ev, m) {
+  const n = +(ev.target.dataset.n || 0);
+  if (!n) return false;
+  m.stars = m.stars === n ? 0 : n; saveMeta(m);
+  return true;
+}
+function saveMeta(m) { metaSave(m).catch(() => setStatus('저장하지 못했습니다.')); drawLibrary(); }
+function drawLibrary() {
+  const {all} = lib, folders = [...new Set([...lib.folders, ...all.map(m => m.folder)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+  lib.folders = folders;
+  if (lib.place && lib.place !== '#recent' && !folders.includes(lib.place)) lib.place = '';
+  try { localStorage.setItem('pbt-lib', JSON.stringify({view: lib.view, sort: lib.sort, folders})); } catch (e) { /* 기억하지 못해도 된다 */ }
+  drawRecent();
+  $('#libTitle').textContent = lib.place === '#recent' ? '최근 열어본 논문' : lib.place || '라이브러리';
+  $('#libSort').value = lib.sort;
+  for (const b of document.querySelectorAll('#libViews button')) b.setAttribute('aria-pressed', b.dataset.v === lib.view);
+  const nav = $('#libNav');
+  nav.textContent = '';
+  const item = (key, name, n, cls) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = cls || ''; b.setAttribute('aria-current', key === lib.place);
+    b.append(Object.assign(document.createElement('span'), {textContent: name}), Object.assign(document.createElement('small'), {textContent: n}));
+    b.onclick = () => { lib.place = key; drawLibrary(); };
+    nav.append(b);
   };
-}).catch(e => console.warn('번역 결과 보관 실패:', e));
+  item('#recent', '최근 열어본 논문', all.filter(m => m.opened).length);
+  item('', '라이브러리', all.length);
+  for (const f of folders) item(f, f, all.filter(m => m.folder === f).length, 'sub');
+  const words = lib.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = m => [m.ko, m.title, m.authors, m.year, m.venue, m.folder, m.memo, m.name, ...(m.tags || [])].join(' ').toLowerCase();
+  const order = lib.place === '#recent' ? (a, b) => b.opened - a.opened : {added: (a, b) => b.at - a.at, opened: (a, b) => (b.opened || 0) - (a.opened || 0),
+    title: (a, b) => a.ko.localeCompare(b.ko, 'ko'), stars: (a, b) => (b.stars || 0) - (a.stars || 0) || b.at - a.at}[lib.sort] || ((a, b) => b.at - a.at);
+  const list = all.filter(m => (lib.place === '#recent' ? m.opened : !lib.place || m.folder === lib.place) && words.every(w => hay(m).includes(w))).sort(order);
+  uiShow('libNone', !list.length); uiShow('libTable', lib.view === 'table' && list.length > 0); uiShow('libGrid', lib.view === 'card');
+  const body = $('#libRows'), grid = $('#libGrid');
+  body.textContent = ''; grid.textContent = '';
+  const tags = m => (m.tags || []).map(t => `<i>${esc(t)}</i>`).join('');
+  for (const m of list) {
+    const who = [authorsShort(m.authors), m.year].filter(Boolean).join(' · '), row = document.createElement(lib.view === 'table' ? 'tr' : 'li');
+    row.setAttribute('aria-selected', m.key === lib.pick);
+    row.innerHTML = lib.view === 'table'
+      ? `<td><button type="button" class="tt" title="${esc(m.title)}"><b>${esc(m.ko)}</b>${who ? `<small>${esc(who)}</small>` : ''}</button></td><td>${starRow(m)}</td><td class="memo">${esc(m.memo || '')}</td><td><span class="tags">${tags(m)}</span></td><td class="day">${new Date(m.at).toLocaleDateString('ko-KR')}</td>`
+      : `<button type="button" class="libopen"><span class="thumb"><img alt="" src="${esc(m.cover)}"></span><b>${esc(m.ko)}</b>${who ? `<small>${esc(who)}</small>` : ''}<span class="tags">${tags(m)}</span><small>${m.stars ? `<em>★ ${m.stars}/5</em> ` : ''}${ago(m.opened || m.at)}</small></button>`;
+    row.onclick = ev => { if (ev.target.closest('.stars') && setStars(ev, m)) { if (lib.pick === m.key) showInfo(m); return; } lib.pick = m.key; drawLibrary(); showInfo(m); };
+    row.ondblclick = ev => { if (!ev.target.closest('.stars')) openSaved(m); };
+    (lib.view === 'table' ? body : grid).append(row);
+  }
+  if (!all.some(m => m.key === lib.pick)) { lib.pick = null; $('#info').textContent = ''; }
+  $('#main').classList.toggle('hasinfo', !!lib.pick);
+}
+$('#libQ').addEventListener('input', ev => { lib.q = ev.target.value; drawLibrary(); });
+$('#libSort').addEventListener('change', ev => { lib.sort = ev.target.value; drawLibrary(); });
+$('#libViews').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { lib.view = b.dataset.v; drawLibrary(); } });
+$('#libNew').addEventListener('click', () => { const f = (prompt('새 폴더 이름') || '').trim(); if (f && f !== '#recent') { lib.folders = [...lib.folders, f]; lib.place = f; drawLibrary(); } });
+$('#libUp').addEventListener('click', () => $('#pick').click());
+
+function bibtex(m) {
+  const people = (m.authors || '').split(/\s*,\s*/).filter(Boolean), last = (people[0] || 'paper').split(' ').pop().toLowerCase().replace(/[^a-z]/g, '') || 'paper';
+  return `@article{${last}${m.year || ''},\n${people.length ? `  author = {${people.join(' and ')}},\n` : ''}${m.year ? `  year = {${m.year}},\n` : ''}  title = {${m.title}},\n${m.venue ? `  journal = {${m.venue}},\n` : ''}}`;
+}
+/** 문서 정보: 고치는 대로 저장한다 */
+async function showInfo(m) {
+  const d = $('#info'), nk = m.name + '|' + m.size;
+  const note = notes[nk] || await dbRun('readonly', st => st('notes').get(nk)).catch(() => null) || {};
+  if (lib.pick !== m.key) return;
+  const part = name => ((note.sum || '').split(/^###\s+/m).find(x => x.startsWith(name + '\n')) || '').slice(name.length + 1).trim();
+  const keys = part('키워드 사전').split('\n').map(l => l.replace(/^\s*[-*•]\s*/, '').replace(/\s*::.*/, '').replace(/\*\*/g, '').trim()).filter(Boolean);
+  d.innerHTML = `<div class="ihead"><b>문서 정보</b><button type="button" class="iclose" aria-label="닫기">×</button></div><div class="ibody">
+    <button type="button" class="hot iopen">논문 열기</button>
+    <dl><dt>제목</dt><dd><b>${esc(m.ko)}</b>${m.ko === m.title ? '' : `<small>${esc(m.title)}</small>`}</dd>
+    <dt>평점</dt><dd>${starRow(m)}</dd>
+    <dt><label for="iAuthors">저자</label></dt><dd><textarea id="iAuthors" rows="1"></textarea></dd>
+    <dt><label for="iVenue">학술지</label></dt><dd><input type="text" id="iVenue"></dd>
+    <dt><label for="iYear">연도</label></dt><dd><input type="text" id="iYear" inputmode="numeric"></dd>
+    <dt>인용</dt><dd><pre id="iBib"></pre><button type="button" class="small" id="iCopy">BibTeX 복사</button></dd>
+    <dt><label for="iTag">태그</label></dt><dd><div class="tags edit"></div><input type="text" id="iTag" placeholder="태그를 추가하려면 Enter">${keys.length ? '<button type="button" class="small" id="iKeys">AI 키워드 사전 합치기</button>' : ''}</dd>
+    <dt><label for="iFolder">폴더</label></dt><dd><select id="iFolder"><option value="">폴더 없음</option>${lib.folders.map(f => `<option${f === m.folder ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></dd>
+    <dt>3줄 요약</dt><dd class="three">${esc(part('3줄 요약').replace(/\*\*/g, '').replace(/\s*\[\[[\d,\s]+\]\]/g, '')) || '<span>논문을 열어 "요약·토론"을 누르면 채워집니다.</span>'}</dd>
+    <dt><label for="iMemo">노트</label></dt><dd><textarea id="iMemo" rows="4"></textarea></dd></dl>
+    <p class="ifile">${esc(m.name)} · ${m.pages}쪽 · 최근 열어본 날 ${m.opened ? new Date(m.opened).toLocaleDateString('ko-KR') : '없음'}</p><button type="button" class="idel">라이브러리에서 삭제</button></div>`;
+  const $d = q => d.querySelector(q), bib = () => { $d('#iBib').textContent = bibtex(m); };
+  const tags = () => {
+    const box = $d('.tags.edit'); box.textContent = '';
+    for (const t of m.tags || []) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t + ' ×'; b.setAttribute('aria-label', t + ' 태그 빼기');
+      b.onclick = () => { m.tags = m.tags.filter(x => x !== t); tags(); saveMeta(m); };
+      box.append(b);
+    }
+  };
+  bib(); tags();
+  $d('.stars').onclick = ev => { if (setStars(ev, m)) d.querySelectorAll('.stars button').forEach(b => b.classList.toggle('on', +b.dataset.n <= (m.stars || 0))); };
+  const addTags = list => { m.tags = [...new Set([...(m.tags || []), ...list])]; tags(); saveMeta(m); };
+  $d('#iTag').onkeydown = ev => { if (ev.key !== 'Enter' || ev.isComposing) return; const t = ev.target.value.trim(); if (t) addTags([t]); ev.target.value = ''; };
+  if ($d('#iKeys')) $d('#iKeys').onclick = () => addTags(keys);
+  for (const [id, k] of [['#iAuthors', 'authors'], ['#iVenue', 'venue'], ['#iYear', 'year'], ['#iMemo', 'memo']]) {
+    $d(id).value = m[k] || '';
+    $d(id).onchange = ev => { m[k] = ev.target.value.trim(); if (k === 'memo' && memos[nk]) memos[nk].text = m.memo; bib(); saveMeta(m); };
+  }
+  $d('#iCopy').onclick = async () => { try { await navigator.clipboard.writeText(bibtex(m)); $d('#iCopy').textContent = '복사했습니다'; } catch (e) { getSelection().selectAllChildren($d('#iBib')); } };
+  $d('#iFolder').onchange = ev => { m.folder = ev.target.value; saveMeta(m); };
+  $d('.iclose').onclick = () => { lib.pick = null; drawLibrary(); };
+  $d('.iopen').onclick = () => openSaved(m);
+  $d('.idel').onclick = async () => {
+    if (!confirm(`"${m.ko}"을(를) 라이브러리에서 삭제할까요?\n번역본, 대화, 하이라이트와 노트가 함께 지워집니다. PDF 파일은 그대로 있습니다.`)) return;
+    await dbRun('readwrite', st => { st('books').delete(m.key); st('meta').delete(m.key); st('notes').delete(nk); });
+    delete notes[nk]; delete memos[nk];
+    lib.pick = null; showLibrary();
+  };
+}
+/** 홈의 최근 열어본 논문: 누르면 바로 읽는다 */
+function drawRecent() {
+  const list = [...lib.all].sort((a, b) => (b.opened || b.at) - (a.opened || a.at)).slice(0, 5), box = $('#recentList');
+  uiShow('recent', list.length > 0);
+  box.textContent = '';
+  for (const m of list) {
+    const li = document.createElement('li'), who = [authorsShort(m.authors), m.year].filter(Boolean).join(' · ');
+    li.innerHTML = `<button type="button" class="libopen" title="${esc(m.title)}"><span class="thumb"><img alt="" src="${esc(m.cover)}"></span><b>${esc(m.ko)}</b>${who ? `<small>${esc(who)}</small>` : ''}<small>${ago(m.opened || m.at)}</small></button>`;
+    li.firstChild.onclick = () => openSaved(m);
+    box.append(li);
+  }
+}
+async function openSaved(m) {
+  startFile({name: m.name, size: m.size, lastModified: m.lastModified});
+  await S.prep;
+  if (S.reader && !S.outdated) openReader();   // 새로 만들어야 하는 것은 안내 화면에 머문다
+}
+goView();
 
 /** 번역본이 준비된 화면으로 바꾼다 (방금 번역했거나, 보관해 둔 것이거나) */
 function showReady(book) {
@@ -1383,11 +3025,19 @@ async function prepareForReading() {
   setOpenBtn('', false);
   const file = S.file;
   try {
+    await loadNotes(readerKey(), cacheKey(file));
     const saved = await cacheGet(file);
     if (token !== S.prepToken) return;
-    if (saved) {
+    const old = saved && (saved.ver || 1) < BOOK_VER;
+    if (old && !file.arrayBuffer && saved.pdf) file.arrayBuffer = () => saved.pdf.arrayBuffer();   // 함께 보관한 PDF 로 알아서 새로 만든다
+    const redo = old && !!file.arrayBuffer && 'Translator' in self;
+    S.outdated = old && !redo;
+    if (saved && !redo) {
       await showSavedCover(saved.cover).catch(() => {});
-      if (token === S.prepToken) showReady(saved);
+      if (token === S.prepToken) {
+        showReady(saved);
+if (S.outdated) { setNotice('이 번역본은 표가 잘리던 예전 방식으로 만든 것입니다. 같은 PDF 파일을 다시 고르면 새로 만듭니다. 하이라이트, 노트, 대화는 그대로 남습니다.'); setPct('새로 만들기 필요', 'err'); setOpenBtn('PDF 다시 고르기', true); }
+      }
       return;
     }
     if (!window.pdfjsLib) throw new Error('PDF 라이브러리를 불러오지 못했습니다. 새로고침(Ctrl+F5) 후 다시 시도하세요.');
@@ -1410,7 +3060,8 @@ async function prepareForReading() {
     }
     if (ko) {
       const book = {orig, ko, title: S.title, pages: S.range[1], ocrPages: S.ocrPages, ocrError: S.ocrError, failed: S.trFailed,
-                    cover: $('#coverPage').toDataURL('image/jpeg', 0.85)};
+                    cover: $('#coverPage').toDataURL('image/jpeg', 0.85), pdf: new Blob([await file.arrayBuffer()], {type: 'application/pdf'})};
+      if (redo) await moveNotes(readerKey(), book);
       showReady(book);
       if (!book.failed && !book.ocrError) cachePut(file, book);   // 온전한 결과만 보관한다
       return;
@@ -1441,9 +3092,9 @@ async function prepareForReading() {
   }
 }
 
-$('#coverBtn').addEventListener('click', () => openReader());
-$('#openChrome').addEventListener('click', () => openReader());
-async function openReader() {
+$('#coverBtn').addEventListener('click', openReader);
+$('#openChrome').addEventListener('click', openReader);
+async function openReader(ev) {
   if (S.chromeLock || S.prepBusy) return;
   if (!S.file) {
     setStatus('먼저 위에서 PDF 파일을 선택하세요.');
@@ -1451,6 +3102,7 @@ async function openReader() {
     return;
   }
   if (S.badFile) { $('#pick').click(); return; }
+  if (S.outdated && ev && ev.currentTarget.id === 'openChrome') { $('#pick').click(); return; }
   if (!S.reader) { uiShow('again', true); prepareForReading(); return; }   // 실패 후 "다시 시도"
   S.chromeLock = true;
   // 팝업 차단을 피하려고 클릭 순간에 탭을 연다.
@@ -1461,6 +3113,10 @@ async function openReader() {
     return;
   }
   readerTabs.add(w);
+  dbRun('readwrite', st => {   // 최근 열어본 순으로 정렬하려고 연 때를 적는다
+    const g = st('meta').get(cacheKey(S.file));
+    g.onsuccess = () => { if (g.result) st('meta').put({...g.result, opened: Date.now()}); };
+  }).then(showLibrary).catch(() => {});
   const html = S.reader();
   try {
     // 1순위: blob: 주소(새로고침해도 유지). Chrome 이 file:// 에서 이 이동을 막으면 탭이 멈추므로,

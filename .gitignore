@@ -27,3 +27,6 @@ __pycache__/
 
 # 단일 HTML 빌드 결과 (Releases 에 올림)
 PDF번역기.html
+
+# AI 서버 열쇠 (이 PC 전용)
+.ai_token
