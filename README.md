@@ -1,6 +1,6 @@
-# <img src="book/icon.svg" width="36" alt=""> Transight
+# <img src="book/icon.svg" width="36" alt=""> Readie
 
-문서 번역과 분석(Translation + Insight). 영어 논문을 한국어로 읽고, 요약·설명·질문으로 이해하는 도구입니다.
+논문을 함께 읽는 친구(read + buddy). 영어 논문을 한국어로 읽고, 요약·설명·질문으로 이해하는 도구입니다.
 
 | | 웹 버전 (`book/`) | 데스크톱 버전 (`gui_translator.py`) |
 |---|---|---|

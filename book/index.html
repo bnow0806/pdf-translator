@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Transight</title>
-<meta name="description" content="문서 번역과 분석: 영어 논문을 한국어로 읽고, 요약·설명·질문으로 이해합니다.">
+<title>Readie</title>
+<meta name="description" content="논문을 함께 읽는 친구. 영어 논문을 번역하고 요약·설명·질문으로 풀어 줍니다.">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Transight">
+<meta name="apple-mobile-web-app-title" content="Readie">
 <link rel="icon" href="icon-192.png">
 <style>
 :root{color-scheme:light;--brand:#5055b1;--brand-dark:#42479a;--banner:#4a54d0;--ink:#000;--mute:#595959;--line:#e3e3e3;--soft:#f7f7f7;--done:#278203;--err:#c4161c}
@@ -171,7 +171,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 </style>
 </head>
 <body>
-<header class="top"><div><h1><img src="" alt="" id="logo">Transight</h1><nav aria-label="화면"><a href="#home" data-go="home">홈</a><a href="#library" data-go="library">라이브러리</a></nav></div></header>
+<header class="top"><div><h1><img src="" alt="" id="logo">Readie</h1><nav aria-label="화면"><a href="#home" data-go="home">홈</a><a href="#library" data-go="library">라이브러리</a></nav></div></header>
 <main id="main">
   <label class="banner" id="drop">
     <span>
@@ -1675,7 +1675,7 @@ function readerAi(R) {
       if (!done && !got.error) got.error = '답이 중간에 끊겼습니다.';
     } catch (e) {
       if (!signal.aborted) got.error = e instanceof TypeError
-        ? 'AI 서버에 연결하지 못했습니다. Transight를 바로가기로 다시 열어 주세요. Chrome이 "로컬 네트워크 접근"을 물으면 허용해 주세요.' : e.message;
+        ? 'AI 서버에 연결하지 못했습니다. Readie를 바로가기로 다시 열어 주세요. Chrome이 "로컬 네트워크 접근"을 물으면 허용해 주세요.' : e.message;
     }
     return got;
   }
@@ -2474,7 +2474,7 @@ ${hint ? `<p class="hint">${hint}</p>` : ''}
 <div class="aigrip" id="pbt-aigrip" role="separator" aria-orientation="vertical" aria-label="창 폭 조절" title="끌어서 폭 조절 (두 번 누르면 처음 폭)" tabindex="0"></div>
 <div class="aimain">
 <div class="aihead"><h2 id="pbt-aititle"></h2><button type="button" id="pbt-aiclose" class="ic" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<p class="orphan" id="pbt-orphan" hidden>Transight 탭이 닫혀 있어 새 대화와 메모가 저장되지 않습니다. Transight를 다시 열고 라이브러리에서 이 논문을 다시 열어 주세요.</p>
+<p class="orphan" id="pbt-orphan" hidden>Readie 탭이 닫혀 있어 새 대화와 메모가 저장되지 않습니다. Readie를 다시 열고 라이브러리에서 이 논문을 다시 열어 주세요.</p>
 <div class="aiview" id="pbt-viewask">
 <div class="aiscroll">
 <p id="pbt-sumerr" class="ainote" hidden></p>
