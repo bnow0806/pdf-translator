@@ -154,6 +154,7 @@ pdf-translator/
 ├── README.md
 ├── docs/
 │   ├── web-*.png, app-*.png       # 화면 캡처
+│   ├── readie-*-demo.gif, .mp4    # 시연 영상
 │   ├── storyboard-web.pdf, storyboard-app.pdf
 │   └── 개발_히스토리.md
 └── dist/
