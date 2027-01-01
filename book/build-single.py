@@ -4,15 +4,18 @@
 결과: ../PDF번역기.html  — 이 파일만 주면 더블클릭으로 바로 열린다.
 사용: python3 build-single.py            내 PC용 (AI 요약·질문 열쇠 포함)
       python3 build-single.py --public   배포용 (열쇠 없음 → 요약·질문 버튼이 안 보임), ../dist/pdf-translator.html
+      python3 build-single.py --claude   Claude 웹앱(아티팩트)용 (번역과 AI 를 보는 사람의 Claude 계정으로), ../dist/readie-claude.html
 """
 import base64
 import gzip
+import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC = "--public" in sys.argv
-OUT = ROOT.parent / ("dist/pdf-translator.html" if PUBLIC else "PDF번역기.html")
+CLAUDE = "--claude" in sys.argv
+OUT = ROOT.parent / ("dist/readie-claude.html" if CLAUDE else "dist/pdf-translator.html" if PUBLIC else "PDF번역기.html")
 
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 pdfjs = (ROOT / "lib/pdf.min.js").read_text(encoding="utf-8")
@@ -43,7 +46,20 @@ html = swap(html,
             "[document.getElementById('pdfjs-worker-src').textContent], {type: 'text/javascript'})));")
 
 token_file = ROOT.parent / ".ai_token"   # server.py 가 처음 켜질 때 만든다
-if not PUBLIC and token_file.exists():
+if CLAUDE:
+    sys.path.insert(0, str(ROOT.parent))
+    import ai_paper as ai   # 지시문은 PC 판과 한 벌만 둔다
+
+    prompts = {k: getattr(ai, k) for k in ("RULES", "SUMMARY", "QUIZ", "GUIDE", "HIGHLIGHT", "HIGHLIGHT_DECK", "TITLE", "FOLLOW", "MAX_HISTORY")}
+    prompts["heads"] = {"section": "section", "figure": "figure", "cite": "citation", "translate": "selection"}
+    prompts["tasks"] = {k: getattr(ai, k.upper()) for k in ("explain", "section", "figure", "cite", "translate", "infographic")}
+    data = json.dumps(prompts, ensure_ascii=False).replace("<", "\\u003c")
+    html = swap(html, "const AI_TOKEN = '';", "const AI_TOKEN = 'claude';")   # AI 버튼을 켠다. 열쇠는 쓰지 않는다
+    html = swap(html, "<title>Readie</title>", '<title>Readie</title>\n<meta name="claude:search" content="Readie는 영어 논문 PDF를 한국어로 번역해 읽는 앱이다. PDF를 고르면 번역본을 한 단으로 보여 주고, 요약, 질문, 인포그래픽, 퀴즈, 해설 페이지, 하이라이트, 라이브러리를 쓸 수 있다. PDF translator, paper reader.">')
+    html = swap(html, "if (!location.protocol.startsWith('http')) { S.serverOk = false;", "if (true) { S.serverOk = false;")   # PC 서버를 찾지 않는다
+    last, rest = html.rsplit("</body>", 1)
+    html = f'{last}<script type="application/json" id="readie-prompts">{data}</script>\n<script>{(ROOT / "claude.js").read_text(encoding="utf-8")}</script>\n</body>{rest}'
+elif not PUBLIC and token_file.exists():
     html = swap(html, "const AI_TOKEN = '';", f"const AI_TOKEN = '{token_file.read_text().strip()}';")
 elif not PUBLIC:
     print("주의: .ai_token 이 없어 요약·질문 버튼 없이 만듭니다. server.py 를 한 번 켠 뒤 다시 실행하세요.")

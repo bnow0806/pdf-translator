@@ -12,29 +12,49 @@
 
 ---
 
-| | 웹 버전 (`book/`) | 데스크톱 버전 (`gui_translator.py`) |
-|---|---|---|
-| 쓰는 방법 | HTML 파일 하나를 Chrome으로 열기 | Windows 앱 |
-| 번역 | Chrome 내장 번역 (PC 안에서 처리) | Google 번역 |
-| 결과 | 읽기 좋게 다시 배치한 번역본 + PDF 저장 | 원본 배치를 살린 PDF |
-| 스캔 PDF | 영어 글자 인식(OCR) 지원 | 미지원 |
-| 논문 분석 (AI) | 지원 (아래 "AI 기능 켜기") | 미지원 |
+| | 웹 버전 (PC) | 앱 버전 (태블릿) | 데스크톱 버전 |
+|---|---|---|---|
+| 쓰는 방법 | HTML 파일 하나를 Chrome으로 열기 | Android 앱 아이콘으로 열기 | Windows 앱 |
+| 번역 | Chrome 내장 번역 (PC 안에서 처리) | 로그인한 Claude 계정 | Google 번역 |
+| 결과 | 읽기 좋게 다시 배치한 번역본 + PDF 저장 | 웹 버전과 같음 | 원본 배치를 살린 PDF |
+| 발표 자료 PDF | 슬라이드 그림 안에서 번역 | 웹 버전과 같음 | 미지원 |
+| 스캔 PDF | 영어 글자 인식(OCR) 지원 | 지원 | 미지원 |
+| 논문 분석 (AI) | 지원 ([켜는 방법](#ai-기능-켜기)) | 바로 사용 | 미지원 |
+| 준비 | 없음 | [한 번 직접 만들어야 함](#앱-만들기) | 없음 |
+
+**UI·UX 스토리보드:** [웹 버전 (PDF)](docs/storyboard-web.pdf) · [앱 버전 (PDF)](docs/storyboard-app.pdf)
 
 ---
 
 ## 웹 버전
 
-![홈: PDF를 끌어다 놓거나 최근 논문을 이어서 읽는 화면](docs/readie-home.png)
+PC에서 파일 하나로 여는 버전입니다. 번역본은 새 탭에서 열리고, 마우스로 끌어 선택하면 그 자리에서 설명을 봅니다.
 
-**읽기와 분석** — 번역본 옆에서 요약을 보고, 모르는 말을 끌어 선택하면 그 자리에서 풀어 줍니다. (AI 기능을 켠 화면)
+![홈: PDF를 끌어다 놓는 화면](docs/web-1-home.png)
 
-![읽기: 번역본, 설명 팝업, 요약 창](docs/readie-reader.png)
+**그 자리 설명** — 모르는 부분을 끌어 선택하면 본문 위 작은 창에서 풀어 주고, 이어서 물을 질문을 제안합니다. (AI 기능을 켠 화면)
+
+![읽기: 선택한 글을 설명하는 작은 창](docs/web-2-explain.png)
+
+**요약과 토론** — 키워드, 3줄 요약, 자세한 요약을 본문 옆에서 봅니다. (AI 기능을 켠 화면)
+
+![읽기: 본문과 나란히 있는 요약 창](docs/web-3-summary.png)
+
+**오토 하이라이트** — 새로운 점, 방법, 결과를 색으로 구분합니다. (AI 기능을 켠 화면)
+
+![읽기: 세 가지 색으로 칠한 본문](docs/web-4-highlight.png)
 
 **라이브러리** — 폴더, 태그, 평점, 노트로 논문을 정리합니다.
 
-![라이브러리: 폴더, 논문 목록, 문서 정보](docs/readie-library.png)
+![라이브러리: 논문 목록과 문서 정보](docs/web-5-library.png)
 
-<sub>화면 속 문서는 시연용으로 직접 쓴 예시입니다.</sub>
+<sub>화면 속 문서는 시연용으로 직접 쓴 예시이고, 번역과 AI 답은 Claude가 쓴 것입니다. 웹 버전의 실제 번역은 Chrome이 맡으므로 문장이 다를 수 있습니다.</sub>
+
+#### 화면 흐름
+
+[![웹 버전 스토리보드: 첫 화면부터 라이브러리까지 11개 장면](docs/storyboard-web.png)](docs/storyboard-web.pdf)
+
+장면마다 사용자가 하는 일, 화면의 반응, 설계 의도, 예외 상황을 적은 [스토리보드 PDF](docs/storyboard-web.pdf)가 있습니다.
 
 ### 사용법
 
@@ -49,6 +69,8 @@
 - **논문처럼 읽기:** 한 단 연속 스크롤, 접고 펴는 목차, 본문 폭·글자 크기 조절, 원문/번역 전환, 읽던 자리 기억
 - **라이브러리:** 번역한 논문을 브라우저에 보관하고 폴더·태그·평점·노트로 정리, BibTeX 복사
 - **그림·표:** 원래 자리에 그림으로 넣고 설명글은 번역. 가로줄만 있는 표도 통째로 잡고, 옆으로 눕힌 표는 바로 세움
+- **발표 자료:** PPT로 만든 PDF는 슬라이드를 통째로 두고, 그림 안의 영어를 같은 자리의 한국어로 바꿈
+- **한국어 PDF:** 번역하지 않고 바로 열어 AI 기능을 사용
 - **글자 인식:** 스캔본처럼 글자 정보가 없는 쪽만 자동 인식 (영어)
 - **PDF 저장:** 글자를 선택·검색할 수 있는 PDF
 
@@ -80,7 +102,8 @@ python3 book/build-single.py        # → PDF번역기.html (열쇠가 들어 �
 
 ### 한계
 
-- 표 안의 글은 그림이라 번역되지 않습니다.
+- 논문 속 표 안의 글은 그림이라 번역되지 않습니다. 발표 자료의 슬라이드 안 글은 번역됩니다.
+- 발표 자료 속 사진의 작은 글자는 확실히 읽힌 것만 번역합니다.
 - 목차, 저자, 연도는 글자 모양으로 짐작한 것이라 빠지거나 틀릴 수 있습니다.
 - 라이브러리는 그 PC의 Chrome에만 저장됩니다. 사이트 데이터를 지우면 함께 사라집니다.
 
@@ -88,9 +111,75 @@ python3 book/build-single.py        # → PDF번역기.html (열쇠가 들어 �
 
 ```bash
 python3 book/build-single.py --public   # → dist/pdf-translator.html (배포용, AI 버튼 없음)
+python3 book/build-single.py --claude   # → dist/readie-claude.html (앱 버전용)
 ```
 
 포함된 라이브러리와 글꼴의 라이선스는 [`book/lib/LICENSES.md`](book/lib/LICENSES.md)에 있습니다.
+
+---
+
+## 앱 버전
+
+태블릿에서 쓰는 버전입니다. PC를 켜 두거나 API 키를 넣을 필요 없이, 태블릿에 로그인된 **Claude 계정**이 번역과 AI 답을 맡습니다. Lenovo Idea Tab Pro에서 쓰려고 만들었습니다.
+
+![앱 첫 화면: 위에 얇은 줄 하나만 남은 전체 화면](docs/app-1-home.png)
+
+**읽기** — 화면을 한 번 누르면 브라우저 줄이 사라지고 얇은 줄 하나만 남습니다. 오른쪽 위 축소 아이콘으로 끕니다.
+
+![앱 읽기 화면](docs/app-2-reader.png)
+
+**길게 눌러 묻기** — 글을 길게 눌러 선택하면 설명, 인포그래픽, 하이라이트, 번역, 주석, 질문을 고를 수 있습니다.
+
+![앱에서 선택한 글을 설명하는 창](docs/app-3-explain.png)
+
+**요약과 토론**
+
+![앱 요약 창](docs/app-4-summary.png)
+
+**강의 자료** — PPT로 만든 PDF는 도형과 배치를 그대로 두고 글만 한국어로 바꿉니다.
+
+| 원문 | 번역 |
+|---|---|
+| ![영어 슬라이드](docs/app-5-slide-en.png) | ![같은 자리에 한국어가 들어간 슬라이드](docs/app-6-slide-ko.png) |
+
+오토 하이라이트는 강의 자료에 맞춰 핵심 개념, 방법, 결론을 칠합니다.
+
+![하이라이트한 슬라이드](docs/app-7-highlight.png)
+
+#### 화면 흐름
+
+[![앱 버전 스토리보드: 앱 열기부터 라이브러리까지 12개 장면](docs/storyboard-app.png)](docs/storyboard-app.pdf)
+
+자세한 내용은 [스토리보드 PDF](docs/storyboard-app.pdf)에 있습니다.
+
+### 구성
+
+앱은 두 부분입니다.
+
+- **화면:** `dist/readie-claude.html`. Claude의 비공개 웹앱(아티팩트)으로 올려 두고 씁니다.
+- **아이콘:** `android/`의 작은 앱. 그 웹앱을 Chrome으로 엽니다. 화면을 고쳐도 다시 설치하지 않습니다.
+
+### 앱 만들기
+
+웹앱은 만든 사람만 열 수 있어서 **Releases에 APK를 넣지 않았습니다.** 각자 자기 계정에 한 번 만들어야 합니다.
+
+1. 화면 파일을 만듭니다.
+   ```bash
+   python3 book/build-single.py --claude
+   ```
+2. `dist/readie-claude.html`을 자기 Claude 계정에 비공개 아티팩트로 올립니다. Claude 답변과 파일 저장 기능을 쓰도록 선언해야 합니다. Claude Code에 아티팩트 도구가 연결되어 있으면 이 일을 맡길 수 있습니다.
+3. 만들어진 주소로 APK를 만듭니다. JDK 17과 Android SDK(플랫폼 35, build-tools 35.0.0)가 필요합니다. Windows의 Git Bash에서 확인했습니다.
+   ```bash
+   JAVA_HOME=... ANDROID_HOME=... READIE_URL=https://claude.ai/artifact/... bash android/build.sh
+   ```
+4. `android/out/Readie.apk`를 태블릿에 설치합니다. 서명 열쇠는 `~/.readie-sign/`에 만들어지니 남에게 주지 마세요.
+
+### 알아 둘 점
+
+- **논문 글과 물어본 그림이 Claude로 전송되고, 로그인한 계정의 사용량을 씁니다.** 한 번 번역한 논문은 다시 번역하지 않습니다.
+- 앱을 연 직후에는 브라우저 줄이 보입니다. Chrome은 사용자가 화면을 누른 뒤에만 전체 화면을 허용합니다.
+- 전체 화면으로 바뀔 때 Chrome이 띄우는 안내는 끌 수 없습니다.
+- 라이브러리는 그 태블릿에만 저장됩니다. PC와 공유되지 않습니다.
 
 ---
 
@@ -236,7 +325,8 @@ python dev_loop.py          # QA 리포트 분석 → 점수 ≥ 60이면 자동
 
 ```
 pdf-translator/
-├── book/                 # 웹 버전 (index.html, 단일 HTML 빌드, 라이브러리·글꼴)
+├── book/                 # 웹·앱 버전 화면 (index.html, 앱용 claude.js, 단일 HTML 빌드, 라이브러리·글꼴)
+├── android/              # 태블릿 앱 (웹앱을 여는 아이콘, 빌드 스크립트)
 ├── server.py             # 로컬 서버 (웹 화면 + 레이아웃 유지 번역 API)
 ├── layout_engine.py      # 서버용 PDF 레이아웃 번역
 ├── translate_core.py     # 서버용 번역 호출
@@ -249,6 +339,8 @@ pdf-translator/
 ├── requirements.txt      # 패키지 목록
 ├── README.md
 ├── docs/
+│   ├── web-*.png, app-*.png       # 화면 캡처
+│   ├── storyboard-web.pdf, storyboard-app.pdf
 │   └── 개발_히스토리.md
 └── dist/
     └── PDF-번역기.exe    # 빌드된 실행 파일

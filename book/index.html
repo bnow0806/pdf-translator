@@ -392,10 +392,13 @@ async function ocrItems(page) {
   const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
   const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
   await page.render({canvasContext: ctx, viewport: vp}).promise;
+  return ocrCanvas(cv, SC / OCR_SCALE);
+}
+async function ocrCanvas(cv, k) {
   const ocr = await getOcr();
   const {data} = await ocr.recognize(cv);
   cv.width = cv.height = 0;
-  const k = SC / OCR_SCALE, out = [];
+  const out = [];
   for (const l of data.lines || []) {
     const words = l.words.filter(w => w.confidence >= 35 && w.text.trim());
     if (!words.length) continue;
@@ -406,7 +409,7 @@ async function ocrItems(page) {
       const cx = (w.bbox.x0 + w.bbox.x1) / 2;
       const base = b && b.x1 > b.x0 ? b.y0 + (b.y1 - b.y0) * (cx - b.x0) / (b.x1 - b.x0) : w.bbox.y1;
       const h = rh * k * 0.9;
-      out.push({s: w.text, x0: w.bbox.x0 * k, x1: w.bbox.x1 * k, yb: base * k,
+      out.push({s: w.text, c: w.confidence, x0: w.bbox.x0 * k, x1: w.bbox.x1 * k, yb: base * k,
                 y0: Math.min(base * k - h, w.bbox.y0 * k), y1: Math.max(base * k + h * 0.25, w.bbox.y1 * k), h, mono: false});
     }
   }
@@ -659,7 +662,7 @@ function textItemsOf(tc, vp) {
     const st = tc.styles[it.fontName];
     // 한·중·일 글꼴은 고정폭으로 표시되는 경우가 많아 코드로 오인하지 않게 한다
     const cjk = /[぀-ヿ㐀-鿿가-힯]/.test(it.str);
-    items.push({side: Math.abs(t[1]) > Math.abs(t[0]), s: it.str, x0: t[4], x1: t[4] + it.width * SC, yb: t[5], y0: t[5] - h, y1: t[5] + h * 0.25, h,
+    items.push({side: Math.abs(t[1]) > Math.abs(t[0]), f: it.fontName, s: it.str, x0: t[4], x1: t[4] + it.width * SC, yb: t[5], y0: t[5] - h, y1: t[5] + h * 0.25, h,
                 mono: !cjk && (!!(st && /mono/i.test(st.fontFamily)) || /mono|courier|consol|code|cmtt/i.test(it.fontName))});
   }
   return items;
@@ -1039,10 +1042,209 @@ function buildBlocks(pages) {
   return blocks;
 }
 
+/* ---------- 발표 자료(슬라이드) ---------- */
+/** 가로로 긴 쪽이 대부분이고 쪽마다 글이 적으면 발표 자료로 본다. 책을 두 쪽씩 펼친 PDF 는 글이 많아 걸리지 않는다 */
+async function isSlideDoc(doc) {
+  const N = doc.numPages, step = Math.max(1, Math.floor(N / 10));
+  let n = 0, flat = 0, chars = 0;
+  for (let i = 1; i <= N && n < 10; i += step, n++) {
+    const page = await doc.getPage(i), v = page.getViewport({scale: 1});
+    if (v.width / v.height >= 1.2) flat++;
+    chars += (await page.getTextContent()).items.reduce((a, it) => a + it.str.trim().length, 0);
+  }
+  return flat >= n * 0.8 && chars / n < 1500;
+}
+const SLIDE_MARK = /^(?:[•●▪◦‣∙·■□◆◇▶►➢➤❖✓✔√※*\-–]|[\uE000-\uF8FF])\s*/;
+/** s 줄이 b 에 이어지는 글이 아니라 새 항목인지. 영어는 이어지는 줄이 대문자로 시작하는 일이 드물다 */
+function newItem(b, s, W) {
+  if (/[.:!?]$/.test(b.text) && (s.y0 - b.y1 > s.h * 0.45 || /^[A-Z]/.test(s.text))) return true;
+  const last = b.lines.at(-1), words = t => t.split(' ').length;
+  return /^[A-Z]/.test(s.text) && Math.abs(s.x0 - last[0]) < s.h * 0.3 && last[1] - last[0] < W * 0.45 && (words(b.text) >= 3 || words(s.text) >= 3)
+    && !/([,/&–-]|\b(and|or|of|the|to|for|in|on|with|a|an|by|is|are|from|as|at))$/i.test(b.text);
+}
+/** 슬라이드의 글을 글상자 단위로 묶는다. 가로로 떨어진 글은 다른 글상자다 */
+function slideBoxes(items, W) {
+  const segs = [];
+  for (const l of toLines(items)) {
+    let cur = null;
+    for (const it of l.items) {
+      const gap = cur ? it.x0 - cur.x1 : 0, alone = cur && /^(\S|\(?\d{1,2}[.)])$/.test(cur.text);   // 글머리 기호 뒤는 넓게 벌어져 있다
+      if (cur && gap < it.h * (alone ? 3 : 0.8)) {
+        if (alone && cur.tx0 == null && (SLIDE_MARK.test(cur.text) || /^\(?\d{1,2}[.)]?$/.test(cur.text))) { cur.tx0 = it.x0; cur.cut = true; }   // 번호와 글머리 기호는 그림에 그대로 둔다
+        cur.text += (gap > it.h * 0.15 && !/\s$/.test(cur.text) && !/^\s/.test(it.s) ? ' ' : '') + it.s;
+        cur.x1 = Math.max(cur.x1, it.x1); cur.y0 = Math.min(cur.y0, it.y0); cur.y1 = Math.max(cur.y1, it.y1); cur.h = Math.max(cur.h, it.h);
+      } else segs.push(cur = {bold: !!it.bold, text: it.s, x0: it.x0, x1: it.x1, y0: it.y0, y1: it.y1, h: it.h});
+    }
+  }
+  const boxes = [];
+  for (const s of segs.sort((a, b) => a.y0 - b.y0)) {
+    s.text = s.text.normalize('NFKC').replace(/\s+/g, ' ').trim();
+    const mark = (s.text.match(SLIDE_MARK) || [''])[0];
+    s.tx0 ??= s.x0 + (s.x1 - s.x0) * mark.length / Math.max(1, s.text.length);   // 글머리 기호는 지우지 않는다
+    s.lines = [[s.tx0, s.x1, s.text]];
+    const b = !SLIDE_MARK.test(s.text) && !/^\(?\d{1,2}[.)]\s/.test(s.text) && boxes.find(b => s.y0 - b.y1 < s.h * (b.x1 - b.x0 > W * 0.5 && Math.abs(s.x0 - b.x0) < s.h ? 1.2 : 0.45) && !newItem(b, s, W) && s.y0 > b.last && Math.abs(s.h - b.h) < s.h * 0.15
+      && s.x1 > b.x0 && s.x0 < b.x1 && (Math.abs(s.x0 - b.x0) < s.h * 2 || Math.abs(s.x0 + s.x1 - b.x0 - b.x1) < s.h * 2));
+    if (b) { b.text += ' ' + s.text; b.x0 = Math.min(b.x0, s.x0); b.x1 = Math.max(b.x1, s.x1); b.y1 = s.y1; b.last = s.y0; b.tx0 = Math.min(b.tx0, s.x0); b.lines.push(s.lines[0]); }
+    else boxes.push({...s, last: s.y0});
+  }
+  const gx = findGutter(items, W);
+  for (const b of boxes) b.col = colOfBox(b.x0, b.x1, gx);
+  return orderByColumns(boxes.sort((a, b) => a.x0 - b.x0), b => Math.round(b.y0 / (8 * SC)));
+}
+/** 글자만 빼고 그린 쪽. 그림(사진)이 놓인 자리도 함께 돌려준다 */
+async function renderBare(page, hv) {
+  const cv = document.createElement('canvas'); cv.width = Math.round(hv.width); cv.height = Math.round(hv.height);
+  const ctx = cv.getContext('2d'), P = CanvasRenderingContext2D.prototype, {fillText, strokeText, drawImage} = P, rects = [];
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  P.fillText = P.strokeText = () => {};
+  P.drawImage = function (im, ...a) {
+    if (a.length === 8) {
+      const t = this.getTransform(), xs = [], ys = [];
+      for (const [x, y] of [[a[4], a[5]], [a[4] + a[6], a[5]], [a[4], a[5] + a[7]], [a[4] + a[6], a[5] + a[7]]]) { xs.push(t.a * x + t.c * y + t.e); ys.push(t.b * x + t.d * y + t.f); }
+      rects.push([Math.max(0, Math.min(...xs)), Math.max(0, Math.min(...ys)), Math.min(cv.width, Math.max(...xs)), Math.min(cv.height, Math.max(...ys))]);
+    }
+    return drawImage.call(this, im, ...a);
+  };
+  try { await page.render({canvasContext: ctx, viewport: hv}).promise; } finally { Object.assign(P, {fillText, strokeText, drawImage}); }
+  return {cv, rects};
+}
+/** 슬라이드에 붙인 그림 속의 영어 글자. 여러 장에 되풀이되는 그림은 한 번만 읽는다 */
+async function pictureText(bare, W) {
+  const k = W / bare.cv.width, area = bare.cv.width * bare.cv.height, out = [], done = [];
+  const big = bare.rects.filter(r => r[2] - r[0] > 60 && r[3] - r[1] > 30 && (r[2] - r[0]) * (r[3] - r[1]) > area * 0.03).sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]));
+  for (const r of big) {
+    if (done.length >= 6 || done.some(d => r[0] >= d[0] - 2 && r[1] >= d[1] - 2 && r[2] <= d[2] + 2 && r[3] <= d[3] + 2)) continue;
+    done.push(r);
+    const w = r[2] - r[0], h = r[3] - r[1], z = Math.min(2, 2600 / w), c = document.createElement('canvas');
+    c.width = c.height = 24; c.getContext('2d').drawImage(bare.cv, r[0], r[1], w, h, 0, 0, 24, 24);
+    const key = c.toDataURL();
+    if (!S.picText.has(key)) {
+      c.width = Math.round(w * z); c.height = Math.round(h * z);
+      c.getContext('2d').drawImage(bare.cv, r[0], r[1], w, h, 0, 0, c.width, c.height);
+      S.picText.set(key, (await ocrCanvas(c, 1 / z)).filter(it => it.c >= 80));
+    }
+    for (const it of S.picText.get(key)) out.push({...it, x0: (it.x0 + r[0]) * k, x1: (it.x1 + r[0]) * k, y0: (it.y0 + r[1]) * k, y1: (it.y1 + r[1]) * k, yb: (it.yb + r[1]) * k, h: it.h * k});
+  }
+  return out;
+}
+const loadImg = async url => { const im = new Image(); im.src = url; await im.decode(); return im; };
+/** 슬라이드 그림에서 번역된 글의 자리만 지우고 그 자리에 번역문을 그린다. 색·크기·정렬은 원래 글을 따른다 */
+async function bakeSlide(f, texts) {
+  const full = await loadImg(f.url), bare = f.bare && await loadImg(f.bare);
+  const cv = document.createElement('canvas'), X = cv.width = full.naturalWidth, Y = cv.height = full.naturalHeight, k = X / f.boxW;
+  const ctx = cv.getContext('2d', {willReadFrequently: true});
+  const read = im => { ctx.drawImage(im, 0, 0, X, Y); return ctx.getImageData(0, 0, X, Y).data; };
+  const B = bare && read(bare), F = read(full);
+  await Promise.all([500, 700].map(w => document.fonts.load(`${w} 20px Pretendard`, '가').catch(() => {})));
+  const dist = (P, i, q, j) => Math.abs(P[i] - q[j]) + Math.abs(P[i + 1] - q[j + 1]) + Math.abs(P[i + 2] - q[j + 2]);
+  const all = f.boxes.map((b, i) => ({b, text: texts[i], x0: b.tx0 * k, x1: b.x1 * k, y0: b.y0 * k, y1: b.y1 * k, h: b.h * k}));
+  const todo = all.filter(t => t.text && t.text !== t.b.text);
+  for (const t of todo) {   // 1) 원래 글자를 지운다
+    const x0 = Math.max(0, Math.floor(t.x0 - 2)), x1 = Math.min(X, Math.ceil(t.x1 + 3)), y0 = Math.max(0, Math.floor(t.y0)), y1 = Math.min(Y, Math.ceil(t.y1 + t.h * 0.06));
+    if (x1 <= x0 || y1 <= y0) { t.skip = true; continue; }
+    let bg = null, n = 0, far = 0;
+    if (B) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * X + x) * 4, d = dist(F, i, B, i); if (d > 90) n++; if (d > far) far = d; }
+    if (n > (x1 - x0) * (y1 - y0) * 0.01) ctx.drawImage(bare, x0 * bare.naturalWidth / X, y0 * bare.naturalHeight / Y, (x1 - x0) * bare.naturalWidth / X, (y1 - y0) * bare.naturalHeight / Y, x0, y0, x1 - x0, y1 - y0);
+    else {   // 그림 속 글자: 둘레 색으로 덮는다
+      const ring = [[], [], []], add = (x, y) => { const i = (y * X + x) * 4; for (let c = 0; c < 3; c++) ring[c].push(F[i + c]); };
+      for (let x = x0; x < x1; x++) { add(x, y0); add(x, y1 - 1); }
+      for (let y = y0; y < y1; y++) { add(x0, y); add(x1 - 1, y); }
+      bg = ring.map(median); far = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) far = Math.max(far, dist(F, (y * X + x) * 4, bg, 0));
+      ctx.fillStyle = `rgb(${bg})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    }
+    const sum = [0, 0, 0]; let m = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * X + x) * 4; if ((bg ? dist(F, i, bg, 0) : dist(F, i, B, i)) > far * 0.7) { m++; for (let c = 0; c < 3; c++) sum[c] += F[i + c]; } }
+    t.color = m ? `rgb(${sum.map(v => Math.round(v / m))})` : '#222';
+  }
+  const G = ctx.getImageData(0, 0, X, Y).data, same = (x, y, x2, y2) => dist(G, (y * X + x) * 4, G, (y2 * X + x2) * 4) < 36;
+  const clampY = y => Math.max(0, Math.min(Y - 1, Math.round(y))), clampX = x => Math.max(0, Math.min(X - 1, Math.round(x)));
+  for (const t of todo) {   // 2) 도형 안에서 쓸 수 있는 자리를 재고 번역문을 그린다
+    if (t.skip) continue;
+    const {b} = t, rows = [0.2, 0.5, 0.8].map(r => clampY(t.y0 + (t.y1 - t.y0) * r)), others = all.filter(o => o !== t);
+    const reach = (from, dir) => { let x = clampX(from); const end = dir > 0 ? X * 0.985 : X * 0.015; while ((end - x) * dir > 0 && rows.every(y => same(x, y, x + dir, y))) x += dir; return x; };
+    let L = reach(t.x0 - 1, -1), E = reach(t.x1 + 1, 1);
+    const wallL = L > X * 0.02, wallR = E < X * 0.98;
+    for (const o of others) if (o.y0 < t.y1 && o.y1 > t.y0) { if (o.x0 >= t.x1 - 2) E = Math.min(E, o.x0 - t.h * 0.3); if (o.x1 <= t.x0 + 2) L = Math.max(L, o.x1 + t.h * 0.3); }
+    const w0 = t.x1 - t.x0, a = t.x0 - L, c = E - t.x1, many = b.lines.length > 1, sp = g => Math.max(...b.lines.map(g)) - Math.min(...b.lines.map(g));
+    const center = many ? sp(l => (l[0] + l[1]) / 2) < b.h * 0.5 && sp(l => l[0]) > b.h * 0.5
+      : !others.some(o => Math.abs(o.x0 - t.x0) < t.h * 0.2 && Math.abs(o.y0 - t.y0) < t.h * 4 && Math.abs(o.x1 - t.x1) > t.h) && (Math.abs(t.x0 + t.x1 - X) < X * 0.012 || wallL && wallR && a + c > t.h * 0.6 && Math.abs(a - c) < Math.max((a + c) * 0.12, t.h * 0.3));   // 위아래 글과 왼쪽 끝이 같으면 왼쪽 정렬이다
+    const mid = (t.x0 + t.x1) / 2, pad = t.h * 0.25;
+    const room = Math.max(w0, center ? 2 * Math.min(mid - L, E - mid) - pad * 2 : E - t.x0 - pad), w = many ? Math.min(room, w0 * 1.15) : room;
+    const cols = [0.1, 0.5, 0.9].map(r => clampX((center ? mid - w0 / 2 : t.x0) + w0 * r));
+    let D = clampY(t.y1); while (D < Y * 0.98 && cols.every(x => same(x, D, x, D + 1))) D++;
+    for (const o of others) if (o.y0 >= t.y1 - t.h * 0.3 && o.x0 < t.x0 + w && o.x1 > t.x0) D = Math.min(D, o.y0);
+    const H0 = t.y1 - t.y0, free = Math.max(0, D - t.y1 - pad), pitch = many ? Math.max(t.h * 1.15, (H0 - t.h * 1.25) / (b.lines.length - 1)) : t.h * 1.25;
+    let lines, s = 1;
+    for (; ; s -= 0.05) {
+      ctx.font = `${b.bold ? 700 : 500} ${t.h * 0.94 * s}px Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif`;
+      lines = ['']; let wide = false;
+      for (const word of t.text.split(/\s+/)) {
+        const at = lines.length - 1, next = lines[at] ? lines[at] + ' ' + word : word;
+        if (ctx.measureText(next).width <= w) lines[at] = next; else { if (lines[at]) lines.push(word); else lines[at] = word; if (ctx.measureText(word).width > w) wide = true; }
+      }
+      if (s <= 0.5 || !wide && (lines.length - 1) * pitch * s + t.h * 1.25 * s <= H0 * 1.04 + (s <= 0.85 ? free : 0)) break;
+    }
+    const tall = (lines.length - 1) * pitch * s + t.h * 1.25 * s, top = (center || !many) && tall <= H0 * 1.04 ? t.y0 + (H0 - tall) / 2 : t.y0;
+    ctx.fillStyle = t.color; ctx.textAlign = center ? 'center' : 'left'; ctx.textBaseline = 'alphabetic';
+    const gw = w * 1.03;   // 화면에 겹치는 투명한 글도 그린 자리에 맞춘다
+    b.at = {left: (center ? mid - gw / 2 : t.x0) / X, top: top / Y, width: gw / X, height: (tall + t.h * 0.2) / Y, size: t.h * 0.94 * s / X, line: pitch / (t.h * 0.94), center};
+    lines.forEach((l, i) => ctx.fillText(l, center ? mid : t.x0, top + t.h * s * 0.96 + i * pitch * s, w * 1.02));
+  }
+  const url = cv.toDataURL('image/jpeg', 0.88); cv.width = cv.height = 0;
+  return url;
+}
+/** 슬라이드는 도형과 글이 한 그림이라 잘라 내지 않고 한 장을 통째로 보인다. 글은 제자리에 투명하게 겹쳐 두어 고르고 찾고 AI 가 읽게 한다 */
+async function slidePage(n, N) {
+  const page = await S.doc.getPage(n), vp = uprightView(page, SC), W = vp.width, H = vp.height;
+  const hv = uprightView(page, (N > 60 ? 1100 : 1500) / (W / SC)), cv = document.createElement('canvas');
+  cv.width = Math.round(hv.width); cv.height = Math.round(hv.height);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  await page.render({canvasContext: ctx, viewport: hv}).promise;
+  if (n === 1) showCover(cv);
+  let items = textItemsOf(await page.getTextContent(), vp).filter(it => !it.side), ocr = false;
+  if (needsOcr(items, ctx.getImageData(0, 0, cv.width, cv.height).data)) {
+    setStatus(`글자 정보가 없는 쪽이라 글자를 인식하는 중… ${n} / ${N}페이지`);
+    try { const got = await ocrItems(page); if (got.length) { items = got.filter(it => it.c >= 60); ocr = true; } }
+    catch (e) { S.ocrError = String(e && e.message || e); console.warn('글자 인식 실패:', n, e); }
+  }
+  S.figs.push({n: S.figs.length + 1, page: n, url: cv.toDataURL('image/jpeg', 0.85), boxW: W, boxH: H, pageW: W, pageH: H, colW: W, wide: true, slide: true});
+  cv.width = cv.height = 0;
+  for (const it of items) try { it.bold = !!it.f && /bold|black|heavy|semibold|demi/i.test(page.commonObjs.get(it.f).name); } catch (e) { /* 모르면 보통 굵기 */ }
+  const boxes = slideBoxes(items, W), all = items.map(it => it.s).join('');
+  if (!ocr && (all.match(/[가-힣]/g) || []).length < (all.match(/[A-Za-z]/g) || []).length * 0.4) {   // 번역할 쪽: 글자를 지운 바탕과 그림 속 글자가 필요하다
+    const bare = await renderBare(page, hv);
+    S.figs.at(-1).bare = bare.cv.toDataURL('image/jpeg', 0.92);
+    try {
+      const pic = slideBoxes(await pictureText(bare, W), W).filter(b => b.y1 > H * 0.12 && b.y0 < H * 0.88 && /[A-Za-z]{4}/.test(b.text) && /^[A-Za-z0-9][\w\s,.'’&()/:%-]*$/.test(b.text) && !boxes.some(o => o.x0 < b.x1 && o.x1 > b.x0 && o.y0 < b.y1 && o.y1 > b.y0));
+      boxes.push(...pic.map(b => ({...b, pic: true})));
+    } catch (e) { console.warn('그림 속 글자 인식 실패:', n, e); }
+    bare.cv.width = bare.cv.height = 0;
+  }
+  page.cleanup();
+  const mid = median(boxes.map(b => b.h));
+  // 제목: 첫 장은 가장 큰 글, 다음 장부터는 위쪽에서 가장 큰 글
+  const title = boxes.filter(b => !b.pic && b.text.length >= 2 && b.text.length < 120 && (n === 1 || b.y0 < H * 0.25) && (b.h >= mid * 1.15 || boxes.length < 3)).sort((a, b) => b.h - a.h || a.y0 - b.y0)[0];
+  return {ocr, fig: S.figs.length, title: title ? title.text : '', rest: boxes.map(b => ({...b, text: (b.cut ? b.text.replace(/^\S+\s+/, '') : b.text.replace(SLIDE_MARK, '')).trim(), edge: b !== title && (b.y0 > H * 0.88 || b.y1 < H * 0.12)}))
+    .filter(b => b.text.length >= 2 && b.text !== String(n))};
+}
+function slideBlocks(slides) {
+  // 글자 인식은 영어만 안다. 한국어 발표의 그림뿐인 쪽에서 읽은 것은 엉뚱한 글자라 버린다
+  const text = slides.filter(s => !s.ocr).map(s => s.rest.map(b => b.text).join('')).join('');
+  if ((text.match(/[가-힣]/g) || []).length >= 20) for (const s of slides) if (s.ocr) Object.assign(s, {ocr: false, title: '', rest: []});
+  S.ocrPages = slides.filter(s => s.ocr).length;
+  const cnt = {}, key = t => t.replace(/\d+/g, '#');   // 여러 장의 가장자리에 되풀이되는 글(회사 이름, 저작권 표시)은 뺀다
+  for (const s of slides) for (const k of new Set(s.rest.filter(b => b.edge).map(b => key(b.text)))) cnt[k] = (cnt[k] || 0) + 1;
+  return slides.flatMap((s, pg) => {
+    S.figs[s.fig - 1].boxes = s.rest.filter(b => !(b.edge && cnt[key(b.text)] >= Math.max(3, slides.length * 0.25)));
+    return [...(s.title ? [{t: 'h', lv: 2, src: s.title, pg}] : []), {t: 'fig', n: s.fig, src: `슬라이드 ${pg + 1}`, pg}];
+  });
+}
+
 /** hooks.onProgress(n, N): 쪽을 읽을 때마다. hooks.aborted(): true 면 중단. 반환: PDF 쪽마다의 HTML 배열 */
 async function prepareDocument(hooks = {}) {
   if (!window.pdfjsLib) throw new Error('PDF 라이브러리를 불러오지 못했습니다. 새로고침 후 다시 시도하세요.');
-  S.figs = []; S.ocrPages = 0; S.ocrError = '';
+  S.figs = []; S.picText = new Map(); S.slides = false; S.ocrPages = 0; S.ocrError = '';
   setStatus('PDF 여는 중…', 2);
   S.doc = await pdfjsLib.getDocument({data: new Uint8Array(await S.file.arrayBuffer())}).promise;
   const N = S.doc.numPages;
@@ -1050,17 +1252,21 @@ async function prepareDocument(hooks = {}) {
   const metaTitle = meta && meta.info && meta.info.Title;
   S.title = goodMetaTitle(metaTitle) ? metaTitle.trim() : '';
   S.range = [1, N];
+  S.slides = await isSlideDoc(S.doc);
   const pages = [];
   for (let n = 1; n <= N; n++) {
     if (hooks.aborted && hooks.aborted()) throw new Error('읽기 탭이 닫혀 중단했습니다.');
     setStatus(`문서 읽는 중… ${n} / ${N}페이지`, (hooks.pctBase ?? 2) + n / N * (hooks.pctSpan ?? 95));
-    try { pages.push(await analyzePage(n)); }
+    if (S.slides) {
+      pages.push(await slidePage(n, N));
+      if (n === 1 && pages[0].title) S.title = pages[0].title;   // 파일 정보의 제목은 예전 발표 것이 남아 있기 쉽다
+    } else try { pages.push(await analyzePage(n)); }
     catch (e) { console.warn('그림 분석 실패, 글자만 사용:', n, e); pages.push(await textPageEvents(S.doc, n)); }
-    if (n === 1 && !S.title) S.title = guessTitle(pages[0]);
+    if (n === 1 && !S.title && !S.slides) S.title = guessTitle(pages[0]);
     if (hooks.onProgress) hooks.onProgress(n, N);
   }
   if (!S.title) S.title = S.file.name.replace(/\.pdf$/i, '');
-  S.blocks = buildBlocks(pages);
+  S.blocks = S.slides ? slideBlocks(pages) : buildBlocks(pages);
   dropTitleBlock();
   if (!S.blocks.length) S.blocks = [{t: 'p', pg: 0, src: S.ocrError ? `(글자 인식에 실패했습니다: ${S.ocrError})` : '(텍스트를 찾지 못했습니다. 글자 인식으로도 읽을 글자가 없었습니다.)'}];
   const parts = [];
@@ -1112,9 +1318,9 @@ function bookHtmlRange(from, to, withCover = false) {
     else if (b.t === 'cap') out.push(`<p class="cap">${esc(b.src)}</p>`);
     else if (b.t === 'fig') {
       const f = S.figs[b.n - 1];
-      const cls = f.portrait ? ' class="portrait"' : '';
+      const cls = f.portrait ? ' class="portrait"' : f.slide ? ' class="slide"' : '';
       const wstyle = f.portrait && f.boxW ? ` style="max-width:${figDisplayW(f)}px"` : '';
-      out.push(`<figure${cls}${wstyle}>${figImgHtml(f)}${b.src ? `<figcaption>${esc(b.src)}</figcaption>` : ''}</figure>`);
+      out.push(`<figure${cls}${wstyle}>${f.slide ? slideHtml(f) : figImgHtml(f)}${b.src ? `<figcaption>${esc(b.src)}</figcaption>` : ''}</figure>`);
     }
   }
   if (inList) out.push('</ul>');
@@ -1127,6 +1333,17 @@ function figDisplayW(f) {
   const base = f.colW || f.pageW;
   if (!base || !f.boxW) return contentW;
   return Math.max(1, Math.min(contentW, Math.round(f.boxW / base * contentW)));
+}
+
+function slideHtml(f) {
+  const pc = v => (v * 100).toFixed(2);
+  // 줄마다 원래 너비에 맞춰 늘여, 투명한 글이 그림 속 글자 위에 꼭 겹치게 한다 (형광펜과 고르기가 글자에 맞는다)
+  const inner = b => {
+    const ls = b.lines.map(l => l[2]); ls[0] = b.text.slice(0, Math.max(0, b.text.length - ls.slice(1).join(' ').length - (ls.length > 1 ? 1 : 0)));
+    if (ls.join(' ') !== b.text) return esc(b.text);
+    return ls.map((t, i) => `<i style="margin-left:${pc((b.lines[i][0] - b.tx0) / (b.x1 - b.tx0))}%;width:${pc((b.lines[i][1] - b.lines[i][0]) / (b.x1 - b.tx0))}%">${esc(t)}${i < ls.length - 1 ? ' ' : ''}</i>`).join('');
+  };
+  return `<span class="sl" data-n="${f.n}">${figImgHtml(f)}\n` + f.boxes.map(b => `<span class="st" style="left:${pc(b.tx0 / f.boxW)}%;top:${pc(b.y0 / f.boxH)}%;width:${pc((b.x1 - b.tx0) / f.boxW)}%;height:${pc((b.y1 - b.y0) / f.boxH)}%;font-size:${pc(b.h / f.boxW * 0.78)}cqw;line-height:${((b.y1 - b.y0) / b.lines.length / (b.h * 0.78)).toFixed(3)}">${inner(b)}</span>\n`).join('') + '</span>';
 }
 
 function figImgHtml(f) {
@@ -1151,7 +1368,7 @@ function dropTitleBlock() {
 /** PDF 제목 정보가 쓸 만한지 (비었거나 "Microsoft Word - x.docx" 같은 값이면 버린다) */
 function goodMetaTitle(t) {
   t = (t || '').trim();
-  return t.length >= 4 && !/^(untitled|microsoft (word|powerpoint)|document|제목 없음|slide)/i.test(t)
+  return t.length >= 4 && !/^(untitled|microsoft (word|powerpoint)|powerpoint (프레젠테이션|presentation)|document|제목 없음|slide)/i.test(t)
     && !/\.(docx?|pdf|pptx?|tex|dvi|hwpx?)$/i.test(t) && !/^[\w-]+$/.test(t);
 }
 
@@ -1222,6 +1439,10 @@ main{position:relative;flex:1;min-width:0;overflow-y:auto;outline:none}
 .book figure.portrait img{width:100%;height:auto}
 .book figure img{display:block;margin:0 auto;object-fit:contain}
 .book figcaption{margin-top:10px}
+.book figure.slide{margin:.8em 0}.book figure.slide img{border:1px solid #dcdce0;border-radius:6px}
+.book figure.slide{margin-bottom:2.6em}.sl{display:block;position:relative;container-type:inline-size}
+.st{position:absolute;overflow:hidden;color:transparent;line-height:1.25;letter-spacing:-.03em;text-align:left;mix-blend-mode:multiply}.st i{display:block;font-style:normal;text-align-last:justify}.st::selection,.st i::selection{color:transparent;background:#b5cdff}
+.figbox:hover .st{cursor:text}
 .cover{padding:8px 0 1.4em;margin:0 0 1.6em;border-bottom:1px solid #e3e3e3}
 .book .cover .ct{font-size:1.75em;margin:0 0 .3em;text-wrap:balance}
 .book .cover p{margin:0;color:#595959;font-size:.84em}
@@ -1468,6 +1689,8 @@ const AI_URL = 'http://127.0.0.1:8765/api/ai';
 /** 이 함수는 소스째 번역본 탭에 들어가 거기서 실행된다. 이 화면의 다른 함수·변수를 쓰면 안 된다 */
 function readerAi(R) {
   const $ = i => document.getElementById('pbt-' + i);
+  // Claude 웹앱의 바깥 화면. PC 에서 파일로 열면 번역기 탭이 다른 출처라 값을 읽기만 해도 오류가 난다
+  const host = (() => { try { return window.opener && window.opener.readieFetch ? window.opener : null; } catch (e) { return null; } })();
   const panel = $('ai'), pop = $('pop'), pick = $('aipick');
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const ICONS = {
@@ -1490,14 +1713,15 @@ function readerAi(R) {
   tpl.innerHTML = R.data.orig.join('');
   const src = R.pickBlocks(tpl.content);
   const srcText = i => src[i] ? src[i].textContent.trim() : '';
+  const capText = i => { const c = src[i] && src[i].querySelector('figcaption'); return c ? c.textContent.trim() : srcText(i); };   // 슬라이드는 그림 안에 글이 있어 설명글만 따로 본다
   const paper = src.map((b, i) => srcText(i) &&
-    `[[${i}]] ${/^H/.test(b.tagName) ? '## ' : b.tagName === 'FIGURE' ? '(그림·표) ' : ''}${srcText(i)}`).filter(Boolean).join('\n');
+    `[[${i}]] ${/^H/.test(b.tagName) ? '## ' : b.tagName === 'FIGURE' ? (b.querySelector('.st') ? '(슬라이드)\n' : '(그림·표) ') : ''}${srcText(i)}`).filter(Boolean).join('\n');
   const isFig = i => !!src[i] && src[i].tagName === 'FIGURE' && !!src[i].querySelector('img');
   const roman = s => /^\d+$/.test(s) ? +s : [...s.toUpperCase()].reduce((n, c, i, a) => {
     const v = {I: 1, V: 5, X: 10}; return n + (v[c] < (v[a[i + 1]] || 0) ? -v[c] : v[c]); }, 0);
-  const figKey = t => { const m = t.match(/(그림|figure|fig\.?|표|table)\s*(\d+|[IVX]+\b)/i); return m && (/표|table/i.test(m[1]) ? 'T' : 'F') + roman(m[2]); };
+  const figKey = t => { const m = t.match(/(그림|figure|fig\.?|표|table|슬라이드|slide)\s*(\d+|[IVX]+\b)/i); return m && (/표|table/i.test(m[1]) ? 'T' : /슬라이드|slide/i.test(m[1]) ? 'S' : 'F') + roman(m[2]); };
   const figAt = {};   // 'F3' → 문단 번호
-  src.forEach((b, i) => { const k = isFig(i) && figKey(srcText(i).slice(0, 40)); if (k && !(k in figAt)) figAt[k] = i; });
+  src.forEach((b, i) => { const k = isFig(i) && figKey(capText(i).slice(0, 40)); if (k && !(k in figAt)) figAt[k] = i; });
   const refs = {};    // 참고문헌 번호 → 글
   let refStart = src.length;
   src.forEach((b, i) => {
@@ -1650,7 +1874,8 @@ function readerAi(R) {
     const got = {text: '', note: '', error: ''};
     let done = false;
     try {
-      const r = await fetch(R.url, {method: 'POST', signal,
+      const r = await ((host && host.readieFetch) || fetch)(R.url, {   // Claude 웹앱에서는 보는 사람의 Claude 계정이 답한다
+        method: 'POST', signal,
         headers: {'Content-Type': 'application/json', 'X-AI-Token': R.token},
         body: JSON.stringify({title: document.title, paper, messages, images})});
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `서버 오류 ${r.status}`);
@@ -1725,7 +1950,7 @@ function readerAi(R) {
       const want = new Set();
       for (const q of msgs.filter(x => x.role === 'user').slice(-3).reverse()) {
         if (q.fig != null) want.add(q.fig);
-        for (const s of (q.text || '').match(/(그림|figure|fig\.?|표|table)\s*(\d+|[IVX]+\b)/gi) || []) { const k = figAt[figKey(s)]; if (k != null) want.add(k); }
+        for (const s of (q.text || '').match(/(그림|figure|fig\.?|표|table|슬라이드|slide)\s*(\d+|[IVX]+\b)/gi) || []) { const k = figAt[figKey(s)]; if (k != null) want.add(k); }
       }
       const images = (await Promise.all([...want].slice(0, 4).map(i => figImage(i).catch(() => null)))).filter(Boolean);
       const {error} = await callAI(msgs, images, ctl.signal, got => { text = got.text; note = got.note; draw(); });
@@ -1764,7 +1989,7 @@ function readerAi(R) {
   const askSide = side.send; side.send = m => { document.querySelector('.talk').open = true; return askSide(m); };
   side.onDone = () => R.put({ai: side.msgs.slice(-20)});
   $('newtalk').innerHTML = icon('trash');
-  $('newtalk').onclick = () => { if (confirm('토론 대화를 지울까요?')) { side.load([]); R.put({ai: []}); $('aiinput').focus(); } };
+  $('newtalk').onclick = async () => { if (await ((host && host.readieAsk) || confirm)('토론 대화를 지울까요?')) { side.load([]); R.put({ai: []}); $('aiinput').focus(); } };
 
   let sum = /### 키워드 사전/.test(R.ex.sum || '') ? R.ex.sum : '', sumBusy = null, sumErr = '', sumNote = '';
   function sumParts() {
@@ -1976,6 +2201,13 @@ function readerAi(R) {
   });
   addEventListener('pointerup', () => setTimeout(() => { hold = null; }, 50));
   document.addEventListener('pointerup', e => { if (!pick.contains(e.target)) setTimeout(readPick); });
+  // 터치로 길게 눌러 고르면 pointerup 이 오지 않는다. 손잡이를 놓고 잠시 뒤에 메뉴를 띄운다
+  let byTouch = false, touchPick = 0;
+  document.addEventListener('pointerdown', e => { byTouch = e.pointerType !== 'mouse'; }, true);
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(touchPick);
+    if (byTouch) touchPick = setTimeout(() => { if (!getSelection().isCollapsed) readPick(); }, 350);
+  });
   document.addEventListener('keyup', e => { if ((e.shiftKey || e.key === 'Shift') && !/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) readPick(); });
   R.main.addEventListener('scroll', () => { pick.hidden = true; }, {passive: true});
   pick.onpointerdown = e => e.preventDefault();   // 누르는 순간 선택이 풀리지 않게
@@ -2053,7 +2285,7 @@ function readerAi(R) {
         const cap = b.querySelector('figcaption');
         const x = button('exp figexp', '', () => openPop(x.getBoundingClientRect(), short(cap ? cap.textContent : '그림', 60), 'f' + i,
           {role: 'user', kind: 'figure', text: '그림 설명', fig: i, quote: `[[${i}]] ${srcText(i)}`}, null, '', i));
-        const kind = /^\s*(table|표)/i.test(srcText(i)) ? '표(table)' : '그림(figure)', img = b.querySelector('img'), wrap = el('span', 'figbox');
+        const kind = b.classList.contains('slide') ? '슬라이드' : /^\s*(table|표)/i.test(srcText(i)) ? '표(table)' : '그림(figure)', img = b.querySelector('.sl,img'), wrap = el('span', 'figbox');
         x.dataset.t = `이 ${kind} 풀어서 설명받기`; x.setAttribute('aria-label', x.dataset.t); x.innerHTML = icon('explain');
         img.replaceWith(wrap); wrap.append(img, x);
         wrap.onpointerup = e => { if (e.pointerType !== 'mouse') wrap.classList.add('tap'); };   // 터치 화면에서는 그림을 누르면 나온다
@@ -2066,7 +2298,8 @@ function readerAi(R) {
   let hl = HL[R.ex.hl] ? R.ex.hl : 'yellow';
   /* ----- 형광펜: 화면 글을 건드리지 않고 색만 칠한다 (CSS Custom Highlight) ----- */
   const canPaint = !!(window.CSS && CSS.highlights && window.Highlight);
-  let marks = R.ex.marks || [], auto = R.ex.auto || null, autoOn = !!R.ex.autoOn && !!auto;
+  const AUTO_V = 2;   // 고르는 기준이 바뀌면 올린다. 전에 칠한 것은 버리고 다시 찾는다 (2: 개념 설명을 결과로 잡지 않게)
+  let marks = R.ex.marks || [], auto = R.ex.autoV === AUTO_V && R.ex.auto || null, autoOn = !!R.ex.autoOn && !!auto;
   const sentences = t => {   // 문장마다 [시작, 끝]
     const out = []; let from = 0;
     for (const m of t.matchAll(/[.!?。]["”’')\]]*\s+(?=[A-Z가-힣“"‘(\[])/g)) {
@@ -2079,6 +2312,10 @@ function readerAi(R) {
   };
   /** 한쪽 글(원문/번역)의 위치를 다른 쪽 글의 같은 차례 문장으로 옮긴다 */
   function mapTo(from, to, s, e) {
+    if (from.startsWith('\n')) {   // 슬라이드: 글상자마다 한 줄이라 같은 줄끼리 짝이다
+      const a = from.split('\n'), b = to.split('\n'), row = x => from.slice(0, x).split('\n').length - 1, start = n => b.slice(0, n).reduce((v, l) => v + l.length + 1, 0);
+      if (a.length === b.length) { const p = row(s), q = row(Math.max(s, e - 1)); return [start(p), start(q) + b[q].length]; }
+    }
     const a = sentences(from), b = sentences(to);
     if (!a.length || !b.length) return [0, to.length];
     const at = x => Math.max(0, a.findIndex(r => x < r[1] || r === a[a.length - 1]));
@@ -2112,6 +2349,12 @@ function readerAi(R) {
     for (const k of Object.keys(HL)) CSS.highlights.get('pbt-' + k).priority = 1;
   }
   let autoBusy = null;
+  const deck = src.some(b => b.querySelector('.st'));   // 발표 자료
+  if (deck) {
+    $('legend').innerHTML = '<i class="new"></i>핵심 개념 <i class="method"></i>방법·절차 <i class="result"></i>결론·중요 사실';
+    $('autobtn').title = '핵심 개념·방법·결론을 찾아 색칠';
+  }
+  const rows = t => { const out = []; let n = 0; for (const l of t.split('\n')) { if (l.trim()) out.push([n, n + l.length]); n += l.length + 1; } return out; };
   function autoState() {
     const b = $('autobtn');
     b.textContent = autoBusy ? '찾는 중…' : '오토 하이라이트';
@@ -2124,23 +2367,24 @@ function readerAi(R) {
     if (!auto) {
       const ctl = autoBusy = new AbortController();
       autoState();
-      const got = await callAI([{role: 'user', kind: 'highlight', text: ''}], [], ctl.signal, () => {});
+      const got = await callAI([{role: 'user', kind: 'highlight', text: deck ? 'deck' : ''}], [], ctl.signal, () => {});
       autoBusy = null;
       const norm = t => t.toLowerCase().replace(/[^a-z0-9가-힣]+/g, ' ').trim();
       const found = [];
       for (const line of got.text.split('\n')) {
         const m = line.match(/^\W*(\d+)\W*\|\s*(new|method|result)\s*\|\s*(.+)/);
-        if (!m || !src[+m[1]] || !/^(P|LI)$/.test(src[+m[1]].tagName)) continue;
+        const from = m && src[+m[1]], slide = from && !!from.querySelector('.st');
+        if (!from || !slide && !/^(P|LI)$/.test(from.tagName)) continue;
         const t = src[+m[1]].textContent, want = norm(m[3]).split(' ').slice(0, 5).join(' ');
-        const hit = sentences(t).find(([s, e]) => norm(t.slice(s, e)).includes(want));
-        if (hit) found.push({p: +m[1], k: m[2], s: hit[0], e: hit[1]});
+        const hit = want && (slide ? rows(t) : sentences(t)).find(([s, e]) => norm(t.slice(s, e)).includes(want));
+        if (hit && !found.some(f => f.p === +m[1] && f.s === hit[0])) found.push({p: +m[1], k: m[2], s: hit[0], e: hit[1]});
       }
       if (!found.length) {
         autoState();
-        if (!ctl.signal.aborted) { $('autobtn').textContent = '다시 시도'; $('autobtn').title = got.error || '핵심 문장을 찾지 못했습니다.'; }
+        if (!ctl.signal.aborted) { $('autobtn').textContent = got.error ? '다시 시도' : '찾은 문장 없음'; $('autobtn').title = got.error || '핵심 문장을 찾지 못했습니다. 누르면 다시 찾습니다.'; }
         return;
       }
-      auto = found;
+      auto = found; R.put({autoV: AUTO_V});
     }
     autoOn = !autoOn;
     autoState(); paint(); R.put({marks, auto, autoOn});
@@ -2168,7 +2412,7 @@ function readerAi(R) {
     const blocks = R.blocks(), r = picked.range;
     for (let p = 0; p < blocks.length; p++) {
       const b = blocks[p];
-      if (!r.intersectsNode(b) || b.tagName === 'FIGURE') continue;
+      if (!r.intersectsNode(b) || b.tagName === 'FIGURE' && !b.querySelector('.st')) continue;
       const pos = (node, off) => { const x = document.createRange(); x.selectNodeContents(b); x.setEnd(node, off); return x.toString().length; };
       const s = b.contains(r.startContainer) ? pos(r.startContainer, r.startOffset) : 0;
       const e = b.contains(r.endContainer) ? pos(r.endContainer, r.endOffset) : b.textContent.length;
@@ -2235,7 +2479,7 @@ function readerAi(R) {
         const n = +b.fig;
         if (!isFig(n) || figs.has(n)) return '';
         figs.add(n);
-        const cap = srcText(n), read = arr(b.reading);
+        const cap = capText(n), read = arr(b.reading);
         return `<figure><img src="${h(src[n].querySelector('img').getAttribute('src'))}" alt="${h(cap)}"><figcaption>${h(cap)}</figcaption></figure>${b.intro ? `<p>${rich(b.intro)}</p>` : ''}${read.length ? `<ol class="reading">${read.map(r => `<li><b>${rich(r.b)}</b>${rich(r.t)}</li>`).join('')}</ol>` : ''}`;
       }
       if (b.table) {
@@ -2327,14 +2571,15 @@ ${body}
 <dialog id="q"><h3>근거가 된 논문 원문</h3><p id="qt"></p><form method="dialog" class="bar" style="position:static;justify-content:flex-end"><button>닫기</button></form></dialog>
 <script type="application/json" id="quotes">${quotes}<\/script>
 <script>(function(){
+var host={};try{if(window.parent.opener&&window.parent.opener.readieAsk)host=window.parent.opener}catch(e){}
 var $=function(i){return document.getElementById(i)},root=document.documentElement,Q=JSON.parse($('quotes').textContent);
 function theme(t){root.dataset.theme=t;$('theme').textContent=t==='dark'?'밝게':'어둡게';try{localStorage.setItem('guide-theme',t)}catch(e){}}
 var t='light';try{t=localStorage.getItem('guide-theme')||t}catch(e){}theme(t);
 $('theme').onclick=function(){theme(root.dataset.theme==='dark'?'light':'dark')};
 document.addEventListener('click',function(e){var c=e.target.closest('.ct');if(c){$('qt').textContent=Q[c.dataset.n];$('q').showModal()}else if(e.target===$('q'))$('q').close()});
 $('save').onclick=function(){var c=root.cloneNode(true);c.dataset.theme='light';c.querySelector('#again').hidden=c.querySelector('#back').hidden=true;c.querySelector('dialog').removeAttribute('open');[].forEach.call(c.querySelectorAll('[aria-current]'),function(a){a.removeAttribute('aria-current')});
-var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>'+c.outerHTML],{type:'text/html'}));a.download=document.title.replace(/[\\\\/:*?"<>|]+/g,' ').trim()+'.html';a.click()};
-if(window.parent!==window){var tell=function(m){window.parent.postMessage({pbtGuide:m},'*')};$('again').hidden=$('back').hidden=false;$('back').onclick=function(){tell('back')};$('again').onclick=function(){if(confirm('해설을 새로 만들까요? 1~3분 걸리고, 지금 해설은 새 것으로 바뀝니다.'))tell('again')};document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('q').open)tell('back')})}
+var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>'+c.outerHTML],{type:'text/html'}));a.download=document.title.replace(/[\\\\/:*?"<>|]+/g,' ').trim()+'.html';if(host.readieAsk)host.downloadBlob(new Blob(['<!DOCTYPE html>'+c.outerHTML],{type:'text/html'}),a.download);else a.click()};
+if(window.parent!==window){var tell=function(m){window.parent.postMessage({pbtGuide:m},'*')};$('again').hidden=$('back').hidden=false;$('back').onclick=function(){tell('back')};$('again').onclick=async function(){if(await (host.readieAsk||confirm)('해설을 새로 만들까요? 1~3분 걸리고, 지금 해설은 새 것으로 바뀝니다.'))tell('again')};document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('q').open)tell('back')})}
 var links=[].slice.call(document.querySelectorAll('nav a')),secs=links.map(function(a){return $(a.hash.slice(1))});
 function here(){var k=0;secs.forEach(function(s,i){if(s.getBoundingClientRect().top<140)k=i});links.forEach(function(a,i){if(i===k)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')})}
 addEventListener('scroll',here,{passive:true});here();
@@ -2343,6 +2588,7 @@ links.forEach(function(a,i){a.onclick=function(e){e.preventDefault();secs[i].scr
   }
   // 해설은 같은 창에서 논문 대신 보여 준다. 논문 화면은 뒤에 그대로 있어 읽던 자리로 돌아온다
   let guideFrame = null;
+  const guideHost = host && host.readieGuide;   // Claude 웹앱: 이 화면은 직접 써 넣은 iframe 이라 여기서 뒤로 가면 빈 화면이 된다. 기록은 바깥 화면이 맡는다
   function openGuide(push = true) {
     if (guideFrame) guideFrame.remove();
     guideFrame = el('iframe', 'guideview');
@@ -2352,7 +2598,7 @@ links.forEach(function(a,i){a.onclick=function(e){e.preventDefault();secs[i].scr
     d.open(); d.write(guideHtml()); d.close();
     guideFrame.contentWindow.focus();
     pop.hidden = pick.hidden = true;
-    if (push) history.pushState({guide: 1}, '');
+    if (push) { if (guideHost) guideHost.open(closeGuide); else history.pushState({guide: 1}, ''); }
   }
   function closeGuide() {
     if (!guideFrame) return;
@@ -2362,7 +2608,7 @@ links.forEach(function(a,i){a.onclick=function(e){e.preventDefault();secs[i].scr
   addEventListener('popstate', e => { if (e.state && e.state.guide && guide) openGuide(false); else closeGuide(); });
   addEventListener('message', e => {
     if (!guideFrame || e.source !== guideFrame.contentWindow || !e.data) return;
-    if (e.data.pbtGuide === 'back') { if (history.state && history.state.guide) history.back(); else closeGuide(); }
+    if (e.data.pbtGuide === 'back') { if (guideHost) guideHost.back(); else if (history.state && history.state.guide) history.back(); else closeGuide(); }
     if (e.data.pbtGuide === 'again' && !guideBusy) makeGuide().then(() => { if (guideFrame && !guideErr) openGuide(false); });
   });
   if (history.state && history.state.guide && guide) openGuide(false);   // 해설을 보다가 새로고침한 경우
@@ -2732,14 +2978,14 @@ function splitMarker(text, heading) {
 /** 원래 한국어로 쓴 문서인지. 한국어 논문에도 영어 초록·참고문헌이 있어 한글이 글자의 30%만 넘으면 그렇게 본다 */
 function isKoreanDoc(parts) {
   const t = document.createElement('template'); t.innerHTML = parts.join('');
-  const text = t.content.textContent, ko = (text.match(/[가-힣]/g) || []).length, en = (text.match(/[A-Za-z]/g) || []).length;
+  const text = t.content.textContent.replace(/슬라이드 \d+/g, ''), ko = (text.match(/[가-힣]/g) || []).length, en = (text.match(/[A-Za-z]/g) || []).length;
   return ko >= 20 && ko / (ko + en) >= 0.3;
 }
 
 /** 읽기 부분(HTML 문자열들)의 글을 한국어로 바꾼다. 그림·코드(pre)는 그대로 */
 async function translateParts(parts, tr, token, onStep) {
   const tpls = parts.map(h => { const t = document.createElement('template'); t.innerHTML = h; return t; });
-  const els = tpls.flatMap(t => [...t.content.querySelectorAll('h1,h2,h3,p,li,figcaption')]
+  const els = tpls.flatMap(t => [...t.content.querySelectorAll('h1,h2,h3,p,li,figcaption,.st')]
     .filter(e => !e.closest('pre') && e.textContent.trim() && !e.querySelector('p,li,figure')));
   let done = 0, i = 0;
   const memo = new Map();
@@ -2750,13 +2996,28 @@ async function translateParts(parts, tr, token, onStep) {
       const el = els[i++], [mark, text] = splitMarker(el.textContent, /^H\d$/.test(el.tagName));
       // 숫자·기호뿐이면 번역할 것이 없고, "[9] A. Vosughi, …" 같은 참고문헌은 저자 이름이 망가지지 않게 원문으로 둔다
       const ref = /^\[/.test(mark) && /^[A-Z]\.[\s-]/.test(text);
-      if (!ref && /\p{L}{2}/u.test(text)) {
+      if (!ref && /\p{L}{2}/u.test(text) && (/[A-Za-z]{2}/.test(text) || !/[가-힣]/.test(text))) {   // 이미 한국어인 글은 그대로
         try { el.textContent = mark + await once(text); } catch (e) { S.trFailed++; /* 실패한 문단은 원문 유지 */ }
       }
       onStep(++done, els.length);
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all(Array.from({length: Math.min(tr.parallel || 3, els.length)}, worker));
+  for (const sl of tpls.flatMap(t => [...t.content.querySelectorAll('.sl')])) {
+    if (token !== S.prepToken) return;
+    const f = S.figs[sl.dataset.n - 1];
+    const spans = [...sl.querySelectorAll('.st')];
+    for (const e of spans) e.textContent = e.textContent.replace(/\s+/g, ' ').trim();   // 한 글은 한 줄이라야 원문과 짝이 맞는다
+    try {
+      sl.querySelector('img').src = await bakeSlide(f, spans.map(e => e.textContent)); f.bare = null;
+      spans.forEach((e, i) => {
+        const {at, bold} = f.boxes[i]; if (!at) return;
+        for (const k of ['left', 'top', 'width', 'height']) e.style[k] = (at[k] * 100).toFixed(2) + '%';
+        Object.assign(e.style, {fontSize: (at.size * 100).toFixed(3) + 'cqw', lineHeight: at.line.toFixed(3), letterSpacing: '0', textAlign: at.center ? 'center' : 'left', fontWeight: bold ? 700 : 500});
+      });
+    }
+    catch (e) { S.trFailed++; console.warn('슬라이드에 번역을 넣지 못함:', f.n, e); }
+  }
   return tpls.map(t => t.innerHTML);
 }
 
@@ -2926,7 +3187,7 @@ function drawLibrary() {
 $('#libQ').addEventListener('input', ev => { lib.q = ev.target.value; drawLibrary(); });
 $('#libSort').addEventListener('change', ev => { lib.sort = ev.target.value; drawLibrary(); });
 $('#libViews').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { lib.view = b.dataset.v; drawLibrary(); } });
-$('#libNew').addEventListener('click', () => { const f = (prompt('새 폴더 이름') || '').trim(); if (f && f !== '#recent') { lib.folders = [...lib.folders, f]; lib.place = f; drawLibrary(); } });
+$('#libNew').addEventListener('click', async () => { const f = (await (window.readieAsk || prompt)('새 폴더 이름', window.readieAsk ? true : '') || '').trim(); if (f && f !== '#recent') { lib.folders = [...lib.folders, f]; lib.place = f; drawLibrary(); } });
 $('#libUp').addEventListener('click', () => $('#pick').click());
 
 function bibtex(m) {
@@ -2976,7 +3237,7 @@ async function showInfo(m) {
   $d('.iclose').onclick = () => { lib.pick = null; drawLibrary(); };
   $d('.iopen').onclick = () => openSaved(m);
   $d('.idel').onclick = async () => {
-    if (!confirm(`"${m.ko}"을(를) 라이브러리에서 삭제할까요?\n번역본, 대화, 하이라이트와 노트가 함께 지워집니다. PDF 파일은 그대로 있습니다.`)) return;
+    if (!await (window.readieAsk || confirm)(`"${m.ko}"을(를) 라이브러리에서 삭제할까요?\n번역본, 대화, 하이라이트와 노트가 함께 지워집니다. PDF 파일은 그대로 있습니다.`)) return;
     await dbRun('readwrite', st => { st('books').delete(m.key); st('meta').delete(m.key); st('notes').delete(nk); });
     delete notes[nk]; delete memos[nk];
     lib.pick = null; showLibrary();
@@ -3018,6 +3279,15 @@ function showReady(book) {
   showKoTitle(book.ko[0]);
   setOpenBtn('', true);
 }
+const SLIDE_VER = 2;   // 발표 자료를 만드는 방식이 바뀌면 올린다 (2: 번역을 슬라이드 그림 안에 넣는다)
+/** 예전 방식으로 저장한 발표 자료인지 (처음에는 slides 를 적지 않았다) */
+async function cutSlides(book) {
+  if (book.slides !== undefined) return !!book.slides && book.slides !== SLIDE_VER;
+  const img = new Image(); img.src = book.cover;
+  try { await img.decode(); } catch (e) { return false; }
+  const t = document.createElement('template'); t.innerHTML = book.orig.join('');
+  return img.naturalWidth / img.naturalHeight >= 1.2 && t.content.textContent.length / book.pages < 1500;
+}
 async function showSavedCover(url) {
   const img = new Image(); img.src = url;
   await img.decode();
@@ -3037,7 +3307,8 @@ async function prepareForReading() {
     await loadNotes(readerKey(), cacheKey(file));
     const saved = await cacheGet(file);
     if (token !== S.prepToken) return;
-    const old = saved && (saved.ver || 1) < BOOK_VER;
+    const old = saved && ((saved.ver || 1) < BOOK_VER || await cutSlides(saved));
+    if (token !== S.prepToken) return;
     if (old && !file.arrayBuffer && saved.pdf) file.arrayBuffer = () => saved.pdf.arrayBuffer();   // 함께 보관한 PDF 로 알아서 새로 만든다
     const redo = old && !!file.arrayBuffer && 'Translator' in self;
     S.outdated = old && !redo;
@@ -3045,7 +3316,7 @@ async function prepareForReading() {
       await showSavedCover(saved.cover).catch(() => {});
       if (token === S.prepToken) {
         showReady(saved);
-if (S.outdated) { setNotice('이 번역본은 표가 잘리던 예전 방식으로 만든 것입니다. 같은 PDF 파일을 다시 고르면 새로 만듭니다. 하이라이트, 노트, 대화는 그대로 남습니다.'); setPct('새로 만들기 필요', 'err'); setOpenBtn('PDF 다시 고르기', true); }
+if (S.outdated) { setNotice('이 번역본은 표나 슬라이드가 잘리던 예전 방식으로 만든 것입니다. 같은 PDF 파일을 다시 고르면 새로 만듭니다. 하이라이트, 노트, 대화는 그대로 남습니다.'); setPct('새로 만들기 필요', 'err'); setOpenBtn('PDF 다시 고르기', true); }
       }
       return;
     }
@@ -3070,7 +3341,7 @@ if (S.outdated) { setNotice('이 번역본은 표가 잘리던 예전 방식으�
       if (token !== S.prepToken) return;
     }
     if (ko) {
-      const book = {orig, ko, native, title: S.title, pages: S.range[1], ocrPages: S.ocrPages, ocrError: S.ocrError, failed: S.trFailed,
+      const book = {orig, ko, native, slides: S.slides && SLIDE_VER, title: S.title, pages: S.range[1], ocrPages: S.ocrPages, ocrError: S.ocrError, failed: S.trFailed,
                     cover: $('#coverPage').toDataURL('image/jpeg', 0.85), pdf: new Blob([await file.arrayBuffer()], {type: 'application/pdf'})};
       if (redo) await moveNotes(readerKey(), book);
       showReady(book);
@@ -3117,7 +3388,7 @@ async function openReader(ev) {
   if (!S.reader) { uiShow('again', true); prepareForReading(); return; }   // 실패 후 "다시 시도"
   S.chromeLock = true;
   // 팝업 차단을 피하려고 클릭 순간에 탭을 연다.
-  const w = window.open('', '_blank');
+  const w = window.readieFrame ? window.readieFrame() : window.open('', '_blank');   // Claude 웹앱에서는 새 탭을 못 연다
   if (!w) {
     S.chromeLock = false;
     setStatus('팝업이 막혔습니다. 주소창에서 팝업을 허용한 뒤 다시 누르세요.');
@@ -3137,8 +3408,9 @@ async function openReader(ev) {
       window.addEventListener('message', on);
       setTimeout(() => { window.removeEventListener('message', on); res(false); }, 2500);
     });
-    try { w.location.replace(URL.createObjectURL(new Blob([html], {type: 'text/html;charset=utf-8'}))); } catch (e) {}
-    if (!(await ready)) { w.document.open(); w.document.write(html); w.document.close(); }
+    if (!window.readieFrame) try { w.location.replace(URL.createObjectURL(new Blob([html], {type: 'text/html;charset=utf-8'}))); } catch (e) {}
+    if (window.readieFrame || !(await ready)) { w.document.open(); w.document.write(html); w.document.close(); }
+    if (window.readieFrameReady) window.readieFrameReady(w);
     setStatus(S.koParts ? '새 탭에서 번역본을 열었습니다.' : '새 탭에서 원문을 열었습니다.');
   } catch (e) {
     setStatus('탭을 열지 못했습니다: ' + (e && e.message || e), 0, true);

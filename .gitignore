@@ -30,3 +30,7 @@ PDF번역기.html
 
 # AI 서버 열쇠 (이 PC 전용)
 .ai_token
+
+# 가상환경
+.venv/
+android/out/
