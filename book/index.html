@@ -2435,11 +2435,12 @@ links.forEach(function(a,i){a.onclick=function(e){e.preventDefault();secs[i].scr
   side.load((R.ex.ai || []).filter((m, i, a) => m.kind !== 'summary' && !(i && a[i - 1].kind === 'summary')));   // 예전 요약은 새 요약 칸이 대신한다
 }
 
-function buildReaderHtml(origParts, trParts) {
+/** trParts 가 null 이면 원문만 보인다. native: 원래 한국어 문서라 번역이 필요 없다 */
+function buildReaderHtml(origParts, trParts, native) {
   const json = JSON.stringify({orig: origParts, tr: trParts, key: readerKey(), init: readReaderState()}).replace(/</g, '\\u003c');
-  const hint = trParts ? '' : '번역되지 않은 원문입니다. 주소창의 번역 아이콘(또는 우클릭 → 한국어로 번역)을 누르세요.';
+  const hint = trParts || native ? '' : '번역되지 않은 원문입니다. 주소창의 번역 아이콘(또는 우클릭 → 한국어로 번역)을 누르세요.';
   return `<!DOCTYPE html>
-<html lang="${trParts ? 'ko' : 'en'}">
+<html lang="${trParts || native ? 'ko' : 'en'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2728,6 +2729,13 @@ function splitMarker(text, heading) {
   return m ? [m[0].trim() + ' ', text.slice(m[0].length)] : ['', text];
 }
 
+/** 원래 한국어로 쓴 문서인지. 한국어 논문에도 영어 초록·참고문헌이 있어 한글이 글자의 30%만 넘으면 그렇게 본다 */
+function isKoreanDoc(parts) {
+  const t = document.createElement('template'); t.innerHTML = parts.join('');
+  const text = t.content.textContent, ko = (text.match(/[가-힣]/g) || []).length, en = (text.match(/[A-Za-z]/g) || []).length;
+  return ko >= 20 && ko / (ko + en) >= 0.3;
+}
+
 /** 읽기 부분(HTML 문자열들)의 글을 한국어로 바꾼다. 그림·코드(pre)는 그대로 */
 async function translateParts(parts, tr, token, onStep) {
   const tpls = parts.map(h => { const t = document.createElement('template'); t.innerHTML = h; return t; });
@@ -2996,10 +3004,11 @@ goView();
 /** 번역본이 준비된 화면으로 바꾼다 (방금 번역했거나, 보관해 둔 것이거나) */
 function showReady(book) {
   S.title = book.title;
-  S.reader = () => buildReaderHtml(book.orig, book.ko);   // 열 때마다 읽던 자리를 새로 넣는다
-  S.koParts = book.ko;
+  S.reader = () => buildReaderHtml(book.orig, book.native ? null : book.ko, book.native);   // 열 때마다 읽던 자리를 새로 넣는다
+  S.koParts = book.native ? null : book.ko;   // 한국어 문서는 저장할 번역본이 없다
   setSaveBtn();
-  setNotice([book.ocrError && `일부 쪽은 글자를 인식하지 못했습니다. (${book.ocrError})`,
+  setNotice([book.native && '원래 한국어로 된 PDF라 번역 없이 원문 그대로 엽니다.',
+    book.ocrError && `일부 쪽은 글자를 인식하지 못했습니다. (${book.ocrError})`,
     !book.ocrError && book.ocrPages && `이 PDF는 ${book.ocrPages}개 쪽에 글자 정보가 없어 글자 인식으로 읽었습니다. 오타가 있을 수 있습니다.`,
     book.failed && `${book.failed}개 문단은 번역하지 못해 영어 그대로 두었습니다.`].filter(Boolean).join(' '));
   $('#fpages').textContent = book.pages + '쪽';
@@ -3041,17 +3050,19 @@ if (S.outdated) { setNotice('이 번역본은 표가 잘리던 예전 방식으�
       return;
     }
     if (!window.pdfjsLib) throw new Error('PDF 라이브러리를 불러오지 못했습니다. 새로고침(Ctrl+F5) 후 다시 시도하세요.');
-    setStatus('번역 기능 확인 중…', 1, true);
-    const tr = await getTranslator();
-    if (token !== S.prepToken) return;
-    const readSpan = tr ? 33 : 97;
+    const trP = getTranslator();   // 파일을 고른 직후라야 모델을 내려받을 수 있어 먼저 부르되, 한국어 문서에는 필요 없으니 기다리지 않는다
+    const readSpan = 'Translator' in self ? 33 : 97;
     const orig = await prepareDocument({
       pctBase: 2, pctSpan: readSpan - 2,
       aborted: () => token !== S.prepToken,
       onProgress: (n, N) => { if (n === 1) { $('#fpages').textContent = N + '쪽'; if (S.title) $('#bookTitle').textContent = S.title; } },
     });
     if (token !== S.prepToken) return;
-    let ko = null;
+    const native = isKoreanDoc(orig);
+    let ko = native ? orig : null;   // 한국어 문서는 번역기가 없어도 그대로 읽고 분석한다
+    if (!native) setStatus('번역 기능 확인 중…', readSpan);
+    const tr = native ? null : await trP;
+    if (token !== S.prepToken) return;
     if (tr) {
       ko = await translateParts(orig, tr, token, (d, t) => {
         setStatus(`한국어로 번역 중… ${d} / ${t}`, readSpan + d / t * (99 - readSpan));
@@ -3059,7 +3070,7 @@ if (S.outdated) { setNotice('이 번역본은 표가 잘리던 예전 방식으�
       if (token !== S.prepToken) return;
     }
     if (ko) {
-      const book = {orig, ko, title: S.title, pages: S.range[1], ocrPages: S.ocrPages, ocrError: S.ocrError, failed: S.trFailed,
+      const book = {orig, ko, native, title: S.title, pages: S.range[1], ocrPages: S.ocrPages, ocrError: S.ocrError, failed: S.trFailed,
                     cover: $('#coverPage').toDataURL('image/jpeg', 0.85), pdf: new Blob([await file.arrayBuffer()], {type: 'application/pdf'})};
       if (redo) await moveNotes(readerKey(), book);
       showReady(book);
@@ -3128,7 +3139,7 @@ async function openReader(ev) {
     });
     try { w.location.replace(URL.createObjectURL(new Blob([html], {type: 'text/html;charset=utf-8'}))); } catch (e) {}
     if (!(await ready)) { w.document.open(); w.document.write(html); w.document.close(); }
-    setStatus('새 탭에서 번역본을 열었습니다.');
+    setStatus(S.koParts ? '새 탭에서 번역본을 열었습니다.' : '새 탭에서 원문을 열었습니다.');
   } catch (e) {
     setStatus('탭을 열지 못했습니다: ' + (e && e.message || e), 0, true);
     try { w.close(); } catch {}
