@@ -29,13 +29,13 @@
 
 ## 시연
 
-**웹 버전** ([영상으로 보기, 1분 6초](docs/readie-web-demo.mp4))
+**웹 버전** ([전체 영상, 2분 14초](docs/readie-web-demo.mp4))
 
-![웹 버전 시연: 번역, 원문 비교, 설명, 요약, 하이라이트, 라이브러리](docs/readie-web.gif)
+![웹 버전 시연: 번역본 읽기, 글 선택, 설명, 오토 하이라이트](docs/readie-web-tour.gif)
 
-**앱 버전** ([영상으로 보기, 55초](docs/readie-app-demo.mp4))
+**앱 버전** ([전체 영상, 2분 1초](docs/readie-app-demo.mp4))
 
-![앱 버전 시연: 전체 화면, 번역, 설명, 요약, 강의 자료 번역](docs/readie-app.gif)
+![앱 버전 시연: 전체 화면, 강의 자료 번역, 하이라이트](docs/readie-app-tour.gif)
 
 <sub>화면 속 문서는 시연용 예시이고, 번역과 AI 답은 Claude가 쓴 것입니다. 기다리는 시간은 줄였습니다. 웹 버전의 실제 번역은 Chrome이 맡아 문장이 다를 수 있습니다.</sub>
 
