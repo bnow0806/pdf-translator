@@ -52,7 +52,7 @@ if CLAUDE:
     sys.path.insert(0, str(ROOT.parent))
     import ai_paper as ai   # 지시문은 PC 판과 한 벌만 둔다
 
-    prompts = {k: getattr(ai, k) for k in ("RULES", "SUMMARY", "QUIZ", "GUIDE", "HIGHLIGHT", "HIGHLIGHT_DECK", "TITLE", "FOLLOW", "MAX_HISTORY")}
+    prompts = {k: getattr(ai, k) for k in ("RULES", "SUMMARY", "QUIZ", "GUIDE", "HIGHLIGHT", "HIGHLIGHT_DECK", "SUMMARY_STD", "QUIZ_STD", "GUIDE_STD", "HIGHLIGHT_STD", "SUMMARY_LECTURE", "QUIZ_LECTURE", "GUIDE_LECTURE", "HIGHLIGHT_LECTURE", "DIGEST", "TITLE", "FOLLOW", "MAX_HISTORY")}
     prompts["heads"] = {"section": "section", "figure": "figure", "cite": "citation", "translate": "selection"}
     prompts["tasks"] = {k: getattr(ai, k.upper()) for k in ("explain", "section", "figure", "cite", "translate", "infographic")}
     data = json.dumps(prompts, ensure_ascii=False).replace("<", "\\u003c")

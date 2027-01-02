@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Readie">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{color-scheme:light;--brand:#5055b1;--brand-dark:#42479a;--banner:#4a54d0;--ink:#000;--mute:#595959;--line:#e3e3e3;--soft:#f7f7f7;--done:#278203;--err:#c4161c}
+:root{color-scheme:light only!important;--brand:#5055b1;--brand-dark:#42479a;--banner:#4a54d0;--ink:#000;--mute:#595959;--line:#e3e3e3;--soft:#f7f7f7;--done:#278203;--err:#c4161c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 "Pretendard","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
 p,h1,h2,dl,dd{margin:0}
@@ -253,7 +253,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 <script src="lib/pdf.min.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-const CAP = /^\s*[(<\[〈]?\s*(Figure|Fig\.|FIGURE|Table|TABLE|그림|표)\s*\d/;   // "(그림 1)", "<표 2>" 형식 포함
+const CAP = /^\s*[(<\[〈]?\s*(Figure|Fig\.|FIGURE|Table|TABLE|그림|표)\s*(?:[A-Z][.-]?)?\d/;   // "(그림 1)", "<표 2>" 형식 포함
 const TCAP = /^\s*(TABLE|Table|표)\s*(\d+|[IVXL]+)\s*([.:]|$|[A-Z가-힣])/;   // "TABLE III DNS TEXT …" 처럼 로마 숫자 표 제목도
 const isCapText = t => CAP.test(t) || TCAP.test(t);
 const CAPCODE = /^\s*(Listing|Algorithm|Code)\s*\d/i;
@@ -693,6 +693,8 @@ function mergeComponents(comps, gap, gx = null, capLines = []) {
  * 그림에 바짝 붙은 짧은 줄 가운데 본문보다 작은 글씨이거나 아주 짧은(숫자·단어) 줄을 그림 영역에 넣는다.
  */
 function growBoxWithLabels(box, lines, bodyH, gx, H) {
+  // 그림뿐인 쪽은 본문 크기를 알 수 없으니 그림 옆의 짧은 줄은 모두 그림 글자로 본다
+  const onlyFigs = H && lines.filter(l => l.text.length >= 50 && l.y1 >= H * 0.07 && l.y0 <= H * 0.93 && !isCapText(l.text)).length < 4;
   const near = 10 * SC;
   const col = colOfBox(box.x0, box.x1, gx);   // 2단이면 그림이 있는 단의 줄만 (옆 단 그림 글자를 끌어오지 않게)
   for (let round = 0, grown = true; grown && round < 6; round++) {
@@ -701,10 +703,13 @@ function growBoxWithLabels(box, lines, bodyH, gx, H) {
       const len = l.text.length;
       // 그림 테두리에 걸친 작은 글씨 줄(축 이름이 한 줄로 이어진 것)은 길어도 넣는다. 빼면 글자가 반쯤 잘린다
       const cut = l.x1 > box.x0 && l.x0 < box.x1 && ((l.y0 < box.y1 && l.y1 > box.y1) || (l.y0 < box.y0 && l.y1 > box.y0)) && (l.hm || l.h) <= bodyH * 0.92;
+      const label = l.x1 > box.x0 && l.x0 < box.x1 && l.y0 < box.y1 && l.y1 > box.y1 && /^(\([a-h]\)\s|[\d\s.,%–-]+$)/.test(l.text);   // 아래 테두리에 걸친 "(a) …" 이름표나 축 숫자
+      if (label && len <= 90) { if (l.y1 > box.y1) { box.y1 = Math.ceil(l.y1); box.x0 = Math.min(box.x0, Math.floor(l.x0)); box.x1 = Math.max(box.x1, Math.ceil(l.x1)); grown = true; } continue; }
       if ((len > 40 && !cut) || isCapText(l.text) || CAPCODE.test(l.text)) continue;
-      if (col !== 'F' && l.col && l.col !== col) continue;
-      if (H && (l.y1 < H * 0.07 || l.y0 > H * 0.93)) continue;   // 머리말·쪽번호는 그림에 넣지 않음
-      if (!((l.hm || l.h) <= bodyH * 0.92 || len <= 6)) continue;   // 본문 크기의 짧은 줄("as follows:")은 삼키지 않게
+      const across = Math.min(l.x1, box.x1) - Math.max(l.x0, box.x0) > l.h && l.y0 >= box.y0 && l.y1 <= box.y1;   // 옆 테두리를 가로지르는 글자
+      if (col !== 'F' && l.col && l.col !== col && !(onlyFigs && across)) continue;
+      if (H && (l.y1 < H * 0.07 || l.y0 > H * 0.93 || (l.y0 < H * 0.075 && l.y1 <= box.y0 && lines.some(h => h.y1 < l.y0 + 3 && h.y1 < H * 0.07)))) continue;   // 머리말·쪽번호는 그림에 넣지 않음
+      if (!((l.hm || l.h) <= bodyH * 0.92 || len <= 6 || (onlyFigs && len <= 30 && !/^(\d+(\.\d+)+|[A-Z](\.\d+)+|annex)\s/i.test(l.text)))) continue;   // 본문 크기의 짧은 줄("as follows:")은 삼키지 않게
       if (l.x1 < box.x0 - near || l.x0 > box.x1 + near || l.y1 < box.y0 - near || l.y0 > box.y1 + near) continue;
       if (l.x0 >= box.x0 && l.x1 <= box.x1 && l.y0 >= box.y0 && l.y1 <= box.y1) continue;
       box.x0 = Math.min(box.x0, Math.floor(l.x0)); box.x1 = Math.max(box.x1, Math.ceil(l.x1));
@@ -792,6 +797,16 @@ function findGutter(items, W) {
     const left = items.filter(it => it.x1 <= x).length, right = n - cross - left;
     return cross <= n * 0.12 && left >= 4 && right >= 4 ? x : null;
   }
+  // 기울임꼴처럼 조각이 잘게 나뉜 한 단 글은 낱말 사이가 우연히 맞아 2단처럼 보인다. 줄로 묶어 그 자리가 정말 벌어져 있는지 본다
+  const rows = toLines(items);
+  let through = 0, all = 0, pairs = 0;   // pairs: 좌우에 긴 글이 나란히 있는 줄
+  for (const l of rows) {
+    const L = l.items.filter(it => it.x1 <= best.x), R = l.items.filter(it => it.x0 >= best.x), len = l.text.length;
+    all += len;
+    if (L.length + R.length < l.items.length || (L.length && R.length && Math.min(...R.map(it => it.x0)) - Math.max(...L.map(it => it.x1)) < l.h * 0.6)) through += len;
+    else if (Math.min(...[L, R].map(a => a.reduce((n, it) => n + it.s.trim().length, 0))) >= 15) pairs++;
+  }
+  if (through > all * 0.6 && pairs < Math.max(6, rows.length * 0.15)) return null;
   if (S.gutters) S.gutters.push(best.x);
   return best.x;
 }
@@ -890,9 +905,11 @@ function ruledTables(lines, comps, gx, bodyH) {
   const rules = comps.filter(c => c.y1 - c.y0 <= 3 * SC && c.x1 - c.x0 >= 90 * SC).sort((a, b) => a.y0 - b.y0);
   const out = [], done = new Set();
   const across = (l, r) => l.x1 > r.x0 && l.x0 < r.x1;
+  // 낱말 사이가 크게 벌어진 줄은 본문이 아니라 표의 한 행이다
+  const spaced = l => { const a = [...(l.items || [])].sort((p, q) => p.x0 - q.x0); let end = a.length ? a[0].x1 : 0, wide = 0; for (const it of a) { if (it.x0 - end > l.h * 1.5) wide++; end = Math.max(end, it.x1); } return wide >= 2; };
   // 표 바깥의 글: 줄 폭을 거의 채우는 본문 크기 줄, 또는 다른 표·그림의 제목
   const stops = (a, b) => lines.some(l => l.y0 >= a.y1 - 2 && l.y1 <= b.y0 + 2 && across(l, a) &&
-    (isCapText(l.text) || (l.text.length >= 35 && l.h >= bodyH * 0.96 && l.x1 - l.x0 >= (a.x1 - a.x0) * 0.9)));
+    (isCapText(l.text) || (l.text.length >= 35 && !spaced(l) && l.h >= bodyH * 0.96 && l.x1 - l.x0 >= (a.x1 - a.x0) * 0.9)));
   for (const r of rules) {
     if (done.has(r)) continue;
     const g = [r];
@@ -925,6 +942,71 @@ function ruledTables(lines, comps, gx, bodyH) {
   return out;
 }
 
+/** 쪽에 박힌 사진·그림(래스터)의 자리들 */
+async function imageBoxes(page, vp) {
+  const {fnArray, argsArray} = await page.getOperatorList(), O = pdfjsLib.OPS, mul = pdfjsLib.Util.transform, out = [], stack = [];
+  let m = vp.transform;
+  fnArray.forEach((fn, i) => {
+    const a = argsArray[i];
+    if (fn === O.save) stack.push(m);
+    else if (fn === O.restore) m = stack.pop() || m;
+    else if (fn === O.transform) m = mul(m, a);
+    else if (fn === O.paintFormXObjectBegin) { stack.push(m); if (a && a[0]) m = mul(m, a[0]); }
+    else if (fn === O.paintFormXObjectEnd) m = stack.pop() || m;
+    else if (fn === O.paintImageXObject || fn === O.paintInlineImageXObject || fn === O.paintJpegXObject) {
+      const xs = [m[4], m[4] + m[0], m[4] + m[2], m[4] + m[0] + m[2]], ys = [m[5], m[5] + m[1], m[5] + m[3], m[5] + m[1] + m[3]];
+      out.push({x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys)});
+    }
+  });
+  return out;
+}
+/** 그림 한 장 안의 빈 곳 때문에 나뉜 조각들을 그 그림 자리로 묶는다. 글을 깔고 있는 배경 그림은 건드리지 않는다 */
+function joinByImage(comps, boxes, lines, pageArea) {
+  for (const b of boxes) {
+    const w = b.x1 - b.x0, h = b.y1 - b.y0;
+    if (w < 60 * SC || h < 40 * SC || w * h > pageArea * 0.6) continue;
+    if (lines.filter(l => l.text.length >= 30 && lineInBox(l, b, 0)).length >= 3) continue;
+    const inB = c => (c.x0 + c.x1) / 2 > b.x0 - 2 && (c.x0 + c.x1) / 2 < b.x1 + 2 && (c.y0 + c.y1) / 2 > b.y0 - 2 && (c.y0 + c.y1) / 2 < b.y1 + 2;
+    const mine = comps.filter(inB);
+    if (mine.length < 2) continue;
+    comps = comps.filter(c => !inB(c));
+    comps.push({x0: Math.min(...mine.map(c => c.x0)), x1: Math.max(...mine.map(c => c.x1)), y0: Math.min(...mine.map(c => c.y0)), y1: Math.max(...mine.map(c => c.y1)), area: mine.reduce((a, c) => a + c.area, 0)});
+  }
+  return comps;
+}
+/** 격자 표는 칸 글자에 가려 선이 끊기면 좌우로 나뉜다. 높이가 같고 같은 줄의 글이 사이를 지나면 한 표로 합친다 */
+function joinGrid(comps, lines, gx) {
+  for (let i = 0; i < comps.length; i++) for (let j = 0; j < comps.length; j++) {
+    const a = comps[i], b = comps[j];
+    if (i === j || !a || !b || b.x0 <= a.x1 || b.x0 - a.x1 > 30 * SC || Math.abs(a.y0 - b.y0) > 3 * SC || Math.abs(a.y1 - b.y1) > 3 * SC || a.y1 - a.y0 < 20 * SC) continue;
+    const ca = colOfBox(a.x0, a.x1, gx), cb = colOfBox(b.x0, b.x1, gx);
+    if (ca !== cb && ca !== 'F' && cb !== 'F') continue;
+    const rows = lines.filter(l => l.y0 >= a.y0 - 2 && l.y1 <= a.y1 + 4 && l.x0 < a.x1 && l.x1 > b.x0);
+    if (rows.length < 3) continue;
+    comps[i] = {x0: a.x0, x1: b.x1, y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1), area: a.area + b.area};
+    comps.splice(j, 1); i = -1; break;
+  }
+  return comps;
+}
+/** 글자 자리를 가릴 때 함께 가려진 표의 선을 되살린다. 글자에는 이렇게 길고 가는 직선이 없다 */
+function keepRules(W, H, mask, ink, lum) {
+  const T = 4, found = [];
+  const scan = (outer, inner, at, min) => {
+    for (let o = 0; o < outer; o++) for (let i = 0; i < inner;) {
+      if (!ink(at(o, i))) { i++; continue; }
+      const from = i;
+      while (i < inner && ink(at(o, i))) i++;
+      if (i - from < min) continue;
+      let thick = 0, n = 0;   // 색을 칠한 칸이나 그림이 아니라 가는 선인지
+      for (let k = from; k < i; k += 4) { n++; if (o >= T && o + T < outer && ink(at(o - T, k)) && ink(at(o + T, k)) && Math.min(lum(at(o - T, k)), lum(at(o + T, k))) < lum(at(o, k)) + 50) thick++; }
+      if (thick <= n * 0.3) found.push([o, from, i, at]);
+    }
+  };
+  scan(H, W, (y, x) => y * W + x, 30 * SC);
+  scan(W, H, (x, y) => y * W + x, 14 * SC);
+  for (const [o, a, b, at] of found) for (let k = a; k < b; k++) mask[at(o, k)] = 0;
+  return found.filter(f => f[3](1, 0) === 1).map(([x, y0, y1]) => ({x, y0, y1}));   // 세로선
+}
 async function analyzePage(n) {
   const page = await S.doc.getPage(n);
   await findTurn(page);
@@ -951,6 +1033,7 @@ async function analyzePage(n) {
     for (let y = y0; y < y1; y++) mask.fill(1, y * W + x0, y * W + x1);
   }
   const ink = i => { const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2]; return (r + g + b) / 3 < 240 || Math.max(r, g, b) - Math.min(r, g, b) > 25; };
+  const vrules = keepRules(W, H, mask, ink, i => (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3);
   const {gx, lines} = page.turn ? {gx: null, lines: toLines(items).map(l => (l.col = 'F', l))} : splitColumns(items, W);
   const bodyH = median(lines.flatMap(l => Array(Math.min(l.text.length, 200)).fill(l.hm || l.h)));
   const used = new Set(), events = [];
@@ -966,8 +1049,10 @@ async function analyzePage(n) {
     t.lines.forEach(l => used.add(l));
     figs.push({box: {x0: Math.max(0, b.x0 - pad), y0: Math.max(0, b.y0 - pad), x1: Math.min(W, b.x1 + pad), y1: Math.min(H, b.y1 + pad)}, cap: t.cap, portrait: false, colW: gx == null || col === 'F' ? W : col === 'L' ? gx : W - gx});
   }
+  allComps = allComps.filter(c => !(c.y1 - c.y0 <= 3 * SC && ((c.x1 - c.x0 > W * 0.5 && (c.y1 < H * 0.07 || c.y0 > H * 0.93)) || (c.x1 - c.x0 > W * 0.8 && c.y1 < H * 0.09 && lines.some(l => l.y1 <= c.y0 + 3)))));   // 머리말·꼬리말의 밑줄
   const barriers = lines.filter(l => isCapText(l.text) || l.text.length >= 35);
-  let comps = mergeComponents(allComps.filter(c => c.area >= 400), 10 * SC, gx, barriers);
+  if (!turned) allComps = joinByImage(allComps, await imageBoxes(page, vp).catch(() => []), lines, pageArea);
+  let comps = joinGrid(mergeComponents(allComps.filter(c => c.area >= 400), 10 * SC, gx, barriers), lines, gx);
   // 래스터 그림 속 축 숫자·범례 글자처럼 작은 조각은 바로 옆 그림에 붙인다 (빼면 그림 가장자리 라벨이 잘린다)
   attachSmallComponents(comps, allComps.filter(c => c.area < 400), 6 * SC, gx);
   comps = comps.filter(c => (c.x1 - c.x0 + 1) * (c.y1 - c.y0 + 1) < pageArea * 0.72);
@@ -985,19 +1070,26 @@ async function analyzePage(n) {
     }
     if (tot < 400) continue;
     growBoxWithLabels(box, lines, bodyH, gx, H);
+    // "Table 11 — …" 설명의 둘째 줄인지
+    const afterCap = l => lines.some(c => c !== l && isCapText(c.text) && c.y0 < l.y0 && l.y0 - c.y1 < c.h * 0.9 && l.x1 > c.x0 && l.x0 < c.x1 && Math.abs(l.h - c.h) < c.h * 0.12);
     const inside = lines.filter(l => !used.has(l) && l.x1 > box.x0 && l.x0 < box.x1 && (
       (l.y0 + l.h * 0.3 >= box.y0 - 2 && l.y1 - l.h * 0.3 <= box.y1 + 2) ||
-      (l.text.length < 40 && !isCapText(l.text) && l.y1 <= box.y0 + 2 && box.y0 - l.y1 < 14 * SC && l.x0 >= box.x0 - 10 * SC)));   // 그림 위쪽 라벨
+      (l.text.length < 40 && !isCapText(l.text) && !afterCap(l) && l.y1 <= box.y0 + 2 && box.y0 - l.y1 < 14 * SC && l.x0 >= box.x0 - 10 * SC)));   // 그림 위쪽 라벨
     // 캡션: 같은 가로 범위에서 그림 바로 아래(없으면 바로 위)에 있는 "Fig./그림/표 N" 줄. 여러 줄이면 이어 붙인다
     const overlapX = l => l.x1 > box.x0 && l.x0 < box.x1;
     let capLines = [];
     const below = lines.filter(l => !inside.includes(l) && overlapX(l) && l.y0 >= box.y1 - 2 && l.y0 - box.y1 <= 28 * SC);
     let first = below.find(l => isCapText(l.text) || CAPCODE.test(l.text));
     if (first && below.indexOf(first) > 1) first = null;   // 캡션은 그림 바로 아래 한두 줄 안에 있어야 함
-    if (!first) {
+    {
+      const under = first;
       const above = lines.filter(l => !inside.includes(l) && overlapX(l) && l.y1 <= box.y0 + 2 && box.y0 - l.y1 <= 20 * SC);
       const a = above[above.length - 1];
       if (a && (isCapText(a.text) || CAPCODE.test(a.text))) first = a;
+      else if (a && above.length > 1 && afterCap(a) && isCapText(above[above.length - 2].text)) first = above[above.length - 2];
+      // 위아래에 다 있으면 아래 것을 쓰되, 바로 위의 표 제목이 더 가까우면 그것이 제 것이다 (표가 이어질 때 다음 표의 제목을 가져가지 않게)
+      const isTab = l => /^\s*[(<\[〈]?\s*(table|표)/i.test(l.text);
+      if (under && !(first !== under && isTab(first) && isTab(under) && box.y0 - a.y1 < under.y0 - box.y1)) first = under;
     }
     if (first) {
       capLines = [first];
@@ -1008,6 +1100,7 @@ async function analyzePage(n) {
           && (l.col === p.col || l.col === 'F' || p.col === 'F') && (l.hm || l.h) < (first.hm || first.h) * 1.12);   // 옆 단의 줄이나 설명글보다 큰 본문은 잇지 않는다
         if (!nx || isCapText(nx.text)) break;
         const wide = l => l.x1 - l.x0;
+        if (first.y1 <= box.y0 + 2 && nx.y1 > box.y0 + 3) break;   // 위쪽 설명은 표가 시작되면 끝난다
         if (/[.:]$/.test(p.text) && wide(p) < wide(nx) * 0.92) break;   // 문장이 끝난 짧은 줄 다음의 꽉 찬 줄은 본문이다
         if (capLines.length > 1 && nx.y0 - p.y0 > (capLines[1].y0 - first.y0) * 1.2) break;   // 줄 간격이 벌어지면 본문이다
         capLines.push(nx);
@@ -1022,8 +1115,9 @@ async function analyzePage(n) {
     const margin = 5 * SC;
     // 본문 글을 담은 상자("Lessons learned" 같은 강조 상자)는 그림이 아니라 글로 두어 번역되게 한다
     const prose = inside.filter(l => l.text.length >= 30 && l.h >= bodyH * 0.95 && !l.mono);
-    if (!cap && prose.length && prose.length >= inside.length * 0.6) continue;
-    const isCode = CAPCODE.test(cap) || (!isCapText(cap) && inside.length > 0 && grey / tot > 0.8);
+    const colRule = vrules.filter(r => r.x > box.x0 + 12 * SC && r.x < box.x1 - 12 * SC).reduce((m, r) => Math.max(m, Math.min(r.y1, box.y1) - Math.max(r.y0, box.y0)), 0);   // 안쪽에 칸을 나누는 세로선이 길게 있으면 글 상자가 아니라 표다
+    if (!cap && prose.length && prose.length >= inside.length * 0.6 && colRule < (box.y1 - box.y0) * 0.5) continue;
+    const isCode = CAPCODE.test(cap) || (!isCapText(cap) && inside.length > 0 && grey / tot > 0.8 && colRule < (box.y1 - box.y0) * 0.5);
     if (isCode) {
       if (!inside.length) continue;
       inside.forEach(l => used.add(l));
@@ -1052,8 +1146,51 @@ async function analyzePage(n) {
       same.cap = same.cap || cap; same.portrait = same.portrait && portrait;
       continue;
     }
-    figs.push({box, cap, portrait, colW});
+    figs.push({box, cap, portrait, colW, capX: capLines.length ? [Math.min(...capLines.map(l => l.x0)), Math.max(...capLines.map(l => l.x1))] : null});
   }
+  // 다른 그림 안에 거의 다 들어가는 조각은 그 그림의 일부다
+  const inside2 = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)) > 0.8 * (a.x1 - a.x0) * (a.y1 - a.y0);
+  const dropInner = () => { for (let i = figs.length - 1; i >= 0; i--) if (figs.some((f, j) => j !== i && inside2(figs[i].box, f.box) && (f.box.x1 - f.box.x0) * (f.box.y1 - f.box.y0) > (figs[i].box.x1 - figs[i].box.x0) * (figs[i].box.y1 - figs[i].box.y0) && (!figs[i].cap || figs[i].cap.slice(0, 12) === f.cap.slice(0, 12)))) figs.splice(i, 1); };
+  // 나란한 두 그림 아래에 설명이 하나뿐이고 그 설명이 둘에 걸쳐 있으면 한 그림이다
+  for (const a of figs) for (const b of figs) {
+    if (a === b || !a.cap || !a.capX || b.cap) continue;
+    const A = a.box, B = b.box, gap = Math.max(A.x0, B.x0) - Math.min(A.x1, B.x1), ov = Math.min(A.y1, B.y1) - Math.max(A.y0, B.y0);
+    const under = x => Math.min(a.capX[1], x.x1) - Math.max(a.capX[0], x.x0) > (x.x1 - x.x0) * 0.3;
+    if (gap <= 30 * SC && ov > 0.6 * Math.min(A.y1 - A.y0, B.y1 - B.y0) && under(A) && under(B)) b.cap = a.cap;
+  }
+  // 같은 설명을 나눠 가진 조각들은 한 표·그림이다. 사이에 본문이 끼어 있지 않으면 합친다
+  for (let i = 0; i < figs.length; i++) for (let j = figs.length - 1; j > i; j--) {
+    const a = figs[i], b = figs[j];
+    if (!a.cap || a.cap !== b.cap) continue;
+    const box = {x0: Math.min(a.box.x0, b.box.x0), x1: Math.max(a.box.x1, b.box.x1), y0: Math.min(a.box.y0, b.box.y0), y1: Math.max(a.box.y1, b.box.y1)};
+    const within = lines.filter(l => !used.has(l) && lineInBox(l, box, 0));
+    const beside = Math.abs(a.box.y0 - b.box.y0) < 6 * SC && Math.abs(a.box.y1 - b.box.y1) < 6 * SC;   // 좌우로 나란하면 사이의 글은 표의 칸이다
+    if (!beside && within.some(l => isCapText(l.text) || (l.text.length >= 60 && l.h >= bodyH * 0.96))) continue;
+    within.forEach(l => used.add(l));
+    Object.assign(a, {box, portrait: false, colW: Math.max(a.colW || 0, b.colW || 0)});
+    figs.splice(j, 1);
+  }
+  dropInner();
+  // 뒤표지: 로고·아이콘·연락처가 흩어진 마지막 쪽은 조각내지 않고 통째로 한 장으로 둔다
+  if (n > 1 && n === S.doc.numPages && figs.length >= 3 && !figs.some(f => f.cap)) {
+    const rest = lines.filter(l => !/^Authorized licensed use limited to:/i.test(l.text));
+    if (rest.reduce((c, l) => c + l.text.split(/\s+/).length, 0) < 90) {
+      const all = [...figs.map(f => f.box), ...rest], pad = 4 * SC;
+      const box = {x0: Math.max(0, Math.min(...all.map(b => b.x0)) - pad), y0: Math.max(0, Math.min(...all.map(b => b.y0)) - pad), x1: Math.min(W, Math.max(...all.map(b => b.x1)) + pad), y1: Math.min(H, Math.max(...all.map(b => b.y1)) + pad)};
+      rest.forEach(l => used.add(l));
+      figs.splice(0, figs.length, {box, cap: '', portrait: false, colW: W});
+    }
+  }
+  // 표는 이미지로 보여 주지만, AI 가 값을 읽을 수 있게 안의 글자도 줄과 칸을 살려 남긴다
+  const tableText = f => {
+    if (f.cap && !/^\s*(table|표)/i.test(f.cap)) return '';
+    const rows = [], cap = f.cap.replace(/\s+/g, '');
+    for (const l of lines.filter(l => lineInBox(l, f.box, 0) && !(cap && l.text.length > 8 && cap.includes(l.text.replace(/\s+/g, '')))).sort((a, b) => a.y0 + a.y1 - b.y0 - b.y1)) {
+      const mid = (l.y0 + l.y1) / 2, row = rows.at(-1);
+      if (row && Math.abs(mid - row.mid) < (l.y1 - l.y0) * 0.5) row.cells.push(l); else rows.push({mid, cells: [l]});
+    }
+    return rows.length < 2 ? '' : rows.map(r => r.cells.sort((a, b) => a.x0 - b.x0).map(l => l.text.trim()).join(' | ')).join('\n').slice(0, 6000);
+  };
   if (figs.length) {
     const hv = uprightView(page, HI);
     const hc = document.createElement('canvas'); hc.width = Math.ceil(hv.width); hc.height = Math.ceil(hv.height);
@@ -1065,7 +1202,7 @@ async function analyzePage(n) {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       c.getContext('2d').drawImage(hc, f.box.x0 * k, f.box.y0 * k, w, h, 0, 0, w, h);
       const boxW = f.box.x1 - f.box.x0, boxH = f.box.y1 - f.box.y0;
-      S.figs.push({n: S.figs.length + 1, page: n, cap: f.cap, url: c.toDataURL('image/jpeg', 0.9), boxW, boxH, pageW: W, pageH: H, colW: f.colW || W, portrait: !!f.portrait, wide: !!f.wide});
+      S.figs.push({n: S.figs.length + 1, page: n, cap: f.cap, text: tableText(f), at: [f.box.x0, f.box.y0], url: c.toDataURL('image/jpeg', 0.9), boxW, boxH, pageW: W, pageH: H, colW: f.colW || W, portrait: !!f.portrait, wide: !!f.wide});
       events.push({y: f.box.y0, col: colOfBox(f.box.x0, f.box.x1, gx), kind: 'fig', n: S.figs.length, cap: f.cap});
     }
     hc.width = hc.height = 0;
@@ -1080,6 +1217,13 @@ async function analyzePage(n) {
 }
 
 /* ---------- 문단·제목 만들기 ---------- */
+/** 목차 줄 "1.2 Scope ........ 15" → {name, page}. 아니면 null */
+const LEADER = /(?:\.\s?){5,}|(?:…\s?){2,}|(?:·\s?){5,}/;
+function tocLine(text) {
+  const m = text.match(new RegExp(`^(.*?[^\\s.…·])\\s*(?:${LEADER.source})\\s*(\\d{1,4}|[ivxlc]{1,7}|[A-Z]-?\\d{1,3})$`));
+  return m && {name: m[1], page: m[2]};
+}
+const tocLevel = name => { const m = name.match(/^(?:\d{1,2}|[A-Z])((?:\.\d{1,2})*)\.?\s/); return m ? Math.min(3, 1 + (m[1].match(/\./g) || []).length) : 1; };
 function buildBlocks(pages) {
   // 머리말·쪽번호: 페이지 위/아래 끝에서 여러 페이지에 반복되는 줄, 숫자만 있는 줄
   const keyOf = t => t.replace(/\d+/g, '#').replace(/\s+/g, ' ').toLowerCase();
@@ -1121,9 +1265,16 @@ function buildBlocks(pages) {
       if (e.kind === 'fig') { close(); blocks.push({t: 'fig', n: e.n, src: e.cap}); prev = null; continue; }
       if (e.kind === 'code') { close(); blocks.push({t: 'code', src: e.text}); prev = null; continue; }
       if (e.kind === 'cap') { close(); blocks.push({t: 'cap', src: e.text}); prev = null; continue; }
-      const text = e.text;
+      const text = e.text, toc = tocLine(text);
+      if (toc) {
+        const last = blocks[blocks.length - 1];   // 두 줄로 나뉜 항목은 앞줄을 잇는다
+        if (cur && (cur.t === 'p' || cur.t === 'h') && last && last.t === 'toc' && prev && e.y0 - prev.y1 < e.h * 0.8) { toc.name = cur.src + ' ' + toc.name; cur = null; }
+        close();
+        blocks.push({t: 'toc', src: toc.name, page: toc.page, lv: tocLevel(toc.name)});
+        prev = e; continue;
+      }
       // 본문 문장("Fig. 18 shows ...")과 구분: 캡션은 번호 뒤에 마침표·콜론이 오거나 번호로 끝난다
-      if ((CAP.test(text) || CAPCODE.test(text)) && /^\s*\S+\.?\s*\d+(\s*$|[.:)>\]〉])/.test(text)) { close(); cur = {t: 'cap', src: text}; prev = e; continue; }
+      if ((CAP.test(text) || CAPCODE.test(text)) && /^\s*\S+\.?\s*(?:[A-Z][.-]?)?\d+(\s*$|\s*[—–]|[.:)>\]〉])/.test(text)) { close(); cur = {t: 'cap', src: text}; prev = e; continue; }
       const num = text.match(/^(\d{1,2}(?:\.\d{1,2}){0,3})\.?\s+[A-Z가-힯぀-ヿ一-鿿]/);
       const big = e.h >= body * 1.15;
       const isHead = text.length < 90 && !/[,;-]$/.test(text) && !ends(text) &&
@@ -1150,6 +1301,7 @@ function buildBlocks(pages) {
         const gap = e.y0 - prev.y1;
         if (gap > body * 0.9) newPara = true;
         else if (prev.x1 - prev.x0 < width * 0.72 && ends(prev.text)) newPara = true;
+        else if (prev.x1 - prev.x0 < width * 0.5 && /^[A-Z가-힣]/.test(text) && e.x0 - prev.x0 > body * 0.8 && e.x1 - e.x0 > width * 0.8) newPara = true;   // 짧은 소제목 다음의 들여쓴 문단
         else if (/^([a-z]|[ivx]{1,4})[.)]\s+[A-Z]/.test(text) && ends(prev.text)) newPara = true;   // "d. Use …" 같은 글자 번호 항목
       }
       if (!newPara && !prev && cur && ends(cur.src)) newPara = true;   // 페이지가 바뀌었는데 문장이 끝났으면 새 문단
@@ -1436,12 +1588,13 @@ function bookHtmlRange(from, to, withCover = false) {
     else if (b.t === 'p') out.push(`<p>${esc(b.src)}</p>`);
     else if (b.t === 'li') { if (!inList) { out.push('<ul>'); inList = true; } out.push(`<li>${esc(b.src)}</li>`); }
     else if (b.t === 'code') out.push(`<pre class="notranslate" translate="no">${esc(b.src)}</pre>`);
+    else if (b.t === 'toc') out.push(`<p class="toci l${b.lv}" data-pg="${esc(b.page)}">${esc(b.src)}</p>`);
     else if (b.t === 'cap') out.push(`<p class="cap">${esc(b.src)}</p>`);
     else if (b.t === 'fig') {
       const f = S.figs[b.n - 1];
       const cls = f.portrait ? ' class="portrait"' : f.slide ? ' class="slide"' : '';
       const wstyle = f.portrait && f.boxW ? ` style="max-width:${figDisplayW(f)}px"` : '';
-      out.push(`<figure${cls}${wstyle}>${f.slide ? slideHtml(f) : figImgHtml(f)}${b.src ? `<figcaption>${esc(b.src)}</figcaption>` : ''}</figure>`);
+      out.push(`<figure${cls}${wstyle}${f.text ? ` data-cells="${esc(f.text)}"` : ''}>${f.slide ? slideHtml(f) : figImgHtml(f)}${b.src ? `<figcaption>${esc(b.src)}</figcaption>` : ''}</figure>`);
     }
   }
   if (inList) out.push('</ul>');
@@ -1551,6 +1704,10 @@ main{position:relative;flex:1;min-width:0;overflow-y:auto;outline:none}
 .book h1{font-size:1.5em;margin:2em 0 .7em}
 .book h2{font-size:1.25em;margin:1.8em 0 .6em}.book h3{font-size:1.1em;margin:1.6em 0 .5em}
 .book p{margin:0 0 .85em}
+.book .toci,.book .tocl{display:block;position:relative;margin:0 0 .3em;padding:0 3.2em .3em 0;border-bottom:1px dotted #c9c9d0;text-align:left}
+.book .toci::after,.tocl .pg{position:absolute;right:0;bottom:.3em;color:#595959}.book .toci::after{content:attr(data-pg)}
+.tocl .dots{font-size:0}.book .l1:is(.toci,.tocl){margin-top:.9em;font-weight:700}
+.book .l2:is(.toci,.tocl){margin-left:1.4em}.book .l3:is(.toci,.tocl){margin-left:2.8em}
 .book p.cap,.book figcaption{font-size:.84em;line-height:1.6;color:#595959}
 .book p.cap{margin:1em 0}
 .book pre{background:#f7f7f7;padding:14px 16px;border-radius:8px;font:.8em/1.55 Consolas,Menlo,monospace;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1629,6 +1786,9 @@ main{position:relative;flex:1;min-width:0;overflow-y:auto;outline:none}
 .cite:hover:not(:disabled){background:none;text-decoration:underline}
 .ai .ainote{font-size:14px;color:#595959}
 .aierr{margin:16px 0;color:#c4161c;font-size:15px}
+.kindrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;font-size:14px;color:#595959}.kindrow[hidden]{display:none}
+.kindrow select{min-height:36px;padding:0 8px;border:1px solid #d5d5d5;border-radius:8px;background:#fff;color:#1a1a1a;font:inherit}
+.kindrow span{flex-basis:100%}
 .aiempty{padding:20px 0}
 .aiempty p{margin:14px 0 0;font-size:14px;color:#595959}
 #pbt-aisum{border-color:#5055b1;background:#5055b1;color:#fff}
@@ -1835,8 +1995,42 @@ function readerAi(R) {
   const src = R.pickBlocks(tpl.content);
   const srcText = i => src[i] ? src[i].textContent.trim() : '';
   const capText = i => { const c = src[i] && src[i].querySelector('figcaption'); return c ? c.textContent.trim() : srcText(i); };   // 슬라이드는 그림 안에 글이 있어 설명글만 따로 본다
-  const paper = src.map((b, i) => srcText(i) &&
-    `[[${i}]] ${/^H/.test(b.tagName) ? '## ' : b.tagName === 'FIGURE' ? (b.querySelector('.st') ? '(슬라이드)\n' : '(그림·표) ') : ''}${srcText(i)}`).filter(Boolean).join('\n');
+  /* ----- 문서 종류: 표준·규격이면 요약·해설·하이라이트·퀴즈를 요구사항 중심의 틀로 쓴다. 틀리면 사용자가 바꾼다 ----- */
+  const deck = src.some(b => b.querySelector('.st'));   // 발표 자료
+  const cells = i => src[i] && src[i].dataset.cells ? '\n' + src[i].dataset.cells : '';   // 표 안의 글자 (칸은 | 로 나뉜다)
+  const looksStd = (() => {
+    if (deck) return false;
+    const all = src.map((b, i) => srcText(i)).join('\n'), words = all.split(/\s+/).length, shall = (all.match(/\bshall\b/gi) || []).length;
+    const named = /\b(IEEE Std|ISO|IEC|ITU-T|ANSI|ETSI|3GPP|NIST|RFC ?\d|KS [A-Z]|standards? for|technical specification|code of practice)\b/i.test(all.slice(0, 4000));
+    const normative = src.some((b, i) => /^(\d+\.?\s+)?normative references\b/i.test(srcText(i)) && srcText(i).length < 60);
+    return named && (normative || (shall >= 30 && shall / words >= 0.003)) || normative && shall >= 30;
+  })();
+  // 강의자료·교재: 슬라이드이거나, 학습 목표·연습문제가 있거나, 첫머리에 강의라고 적혀 있다. 초록이 있으면 논문이다
+  const looksLecture = deck || (() => {
+    const texts = src.map((b, i) => srcText(i)), heads = src.map((b, i) => /^H/.test(b.tagName) ? texts[i] : '').filter(Boolean);
+    if (texts.slice(0, 40).some(t => /^(abstract|초록|국문\s*초록|요\s*약)\b|^(초록|요약)\s*$|^abstract\s*[—–:-]/i.test(t))) return false;
+    const study = heads.filter(t => /^(\d+(\.\d+)*\.?\s+)?(learning (objectives|outcomes|goals)|exercises?|problems|(review|discussion) questions|key terms|chapter (summary|review)|연습\s*문제|확인\s*문제|학습\s*(목표|정리|내용))\b|^(연습\s*문제|확인\s*문제|학습\s*(목표|정리|내용))/i.test(t)).length;
+    return study >= 2 || /\blecture\b(?! notes in)|\btextbook\b|강의\s*(자료|노트|교안)|\d+\s*주차/i.test(texts.join('\n').slice(0, 1500)) || study >= 1 && /^(chapter|unit|제?\s*\d+\s*장)/im.test(heads.slice(0, 4).join('\n'));
+  })();
+  // 종류를 늘릴 때: 여기서 ready 를 켜고 ai_paper.py·guide_prompt.py 에 그 종류의 지시문을 더한다
+  const KINDS = [
+    {id: 'paper', name: '논문·일반 글', marks: ['새로운 점', '방법', '결과'], ready: true},
+    {id: 'std', name: '표준·규격', marks: ['핵심 의무', '권고·허용·결정 주체', '예외·적용 기준'], ready: true},
+    {id: 'lecture', name: '강의자료·교재', marks: ['핵심 개념', '원리·절차', '주의점·기억할 것'], ready: true},
+    {id: 'slides', name: '발표자료'}, {id: 'plan', name: '기획서·보고서'}, {id: 'manual', name: '매뉴얼'}];
+  const usable = id => KINDS.some(k => k.id === id && k.ready);
+  let doc = usable(R.ex.docKind) ? R.ex.docKind : looksStd ? 'std' : looksLecture ? 'lecture' : 'paper';
+  // 해설에 쓸모없는 앞뒤(목차, 참여자 명단, 법적 고지, 참고문헌 목록)는 긴 문서에서 빼서 본문을 더 많이 읽게 한다
+  const skip = new Set();
+  if (src.reduce((n, b) => n + b.textContent.length, 0) > 200000) {
+    let off = false;
+    src.forEach((b, i) => {
+      if (/^H/.test(b.tagName)) off = /^(contents|participants|important notices?|notices? and disclaimers?|list of (figures|tables)|(annex \w+\s*)?(\(informative\)\s*)?(bibliography|references)$)/i.test(srcText(i));
+      if (off || b.matches('.toci') || /^Authorized licensed use/i.test(srcText(i))) skip.add(i);
+    });
+  }
+  const paper = src.map((b, i) => (srcText(i) || cells(i)) && !skip.has(i) &&
+    `[[${i}]] ${/^H/.test(b.tagName) ? '## ' : b.tagName === 'FIGURE' ? (b.querySelector('.st') ? '(슬라이드)\n' : '(그림·표) ') : ''}${srcText(i)}${cells(i)}`).filter(Boolean).join('\n');
   const isFig = i => !!src[i] && src[i].tagName === 'FIGURE' && !!src[i].querySelector('img');
   const roman = s => /^\d+$/.test(s) ? +s : [...s.toUpperCase()].reduce((n, c, i, a) => {
     const v = {I: 1, V: 5, X: 10}; return n + (v[c] < (v[a[i + 1]] || 0) ? -v[c] : v[c]); }, 0);
@@ -2147,7 +2341,7 @@ function readerAi(R) {
   async function makeSum() {
     const old = sum, ctl = sumBusy = new AbortController();
     sum = ''; sumErr = sumNote = ''; drawSum();
-    const got = await callAI([{role: 'user', kind: 'summary', text: ''}], [], ctl.signal, g => { sum = g.text; sumNote = g.note; drawSum(); });
+    const got = await callAI([{role: 'user', kind: 'summary', doc, text: ''}], [], ctl.signal, g => { sum = g.text; sumNote = g.note; drawSum(); });
     sumBusy = null;
     if (got.error || !/### 요약/.test(sum)) { sumErr = got.error || '요약을 끝내지 못했습니다. 다시 시도해 주세요.'; if (old) sum = old; else if (!/### 요약/.test(sum)) sum = ''; }
     drawSum(); side.refresh();
@@ -2405,7 +2599,7 @@ function readerAi(R) {
       } else if (isFig(i)) {
         const cap = b.querySelector('figcaption');
         const x = button('exp figexp', '', () => openPop(x.getBoundingClientRect(), short(cap ? cap.textContent : '그림', 60), 'f' + i,
-          {role: 'user', kind: 'figure', text: '그림 설명', fig: i, quote: `[[${i}]] ${srcText(i)}`}, null, '', i));
+          {role: 'user', kind: 'figure', text: '그림 설명', fig: i, quote: `[[${i}]] ${srcText(i)}${cells(i)}`}, null, '', i));
         const kind = b.classList.contains('slide') ? '슬라이드' : /^\s*(table|표)/i.test(srcText(i)) ? '표(table)' : '그림(figure)', img = b.querySelector('.sl,img'), wrap = el('span', 'figbox');
         x.dataset.t = `이 ${kind} 풀어서 설명받기`; x.setAttribute('aria-label', x.dataset.t); x.innerHTML = icon('explain');
         img.replaceWith(wrap); wrap.append(img, x);
@@ -2470,11 +2664,21 @@ function readerAi(R) {
     for (const k of Object.keys(HL)) CSS.highlights.get('pbt-' + k).priority = 1;
   }
   let autoBusy = null;
-  const deck = src.some(b => b.querySelector('.st'));   // 발표 자료
-  if (deck) {
-    $('legend').innerHTML = '<i class="new"></i>핵심 개념 <i class="method"></i>방법·절차 <i class="result"></i>결론·중요 사실';
-    $('autobtn').title = '핵심 개념·방법·결론을 찾아 색칠';
+  function kindState() {
+    const [a, b, c] = deck ? ['핵심 개념', '방법·절차', '결론·중요 사실'] : KINDS.find(k => k.id === doc).marks;
+    $('legend').innerHTML = `<i class="new"></i>${a} <i class="method"></i>${b} <i class="result"></i>${c}`;
+    $('autobtn').title = `${a}, ${b}, ${c} 문장을 찾아 색칠`;
   }
+  if (auto && !deck && (R.ex.autoKind || 'paper') !== doc) { auto = null; autoOn = false; }   // 다른 틀로 찾은 것은 다시 찾는다
+  kindState();
+  $('kind').innerHTML = KINDS.map(k => `<option value="${k.id}"${k.ready ? '' : ' disabled'}>${k.name}${k.ready ? '' : ' (준비 중)'}</option>`).join('');
+  $('kind').value = doc;
+  $('kind').onchange = () => {
+    doc = $('kind').value; R.put({docKind: doc});
+    if (autoBusy) autoBusy.abort();
+    auto = null; autoOn = false; kindState(); autoState(); paint(); R.put({marks, auto, autoOn});
+    $('kindnote').hidden = !(sum || guide);
+  };
   const rows = t => { const out = []; let n = 0; for (const l of t.split('\n')) { if (l.trim()) out.push([n, n + l.length]); n += l.length + 1; } return out; };
   function autoState() {
     const b = $('autobtn');
@@ -2488,7 +2692,7 @@ function readerAi(R) {
     if (!auto) {
       const ctl = autoBusy = new AbortController();
       autoState();
-      const got = await callAI([{role: 'user', kind: 'highlight', text: deck ? 'deck' : ''}], [], ctl.signal, () => {});
+      const got = await callAI([{role: 'user', kind: 'highlight', doc, text: deck ? 'deck' : ''}], [], ctl.signal, () => {});
       autoBusy = null;
       const norm = t => t.toLowerCase().replace(/[^a-z0-9가-힣]+/g, ' ').trim();
       const found = [];
@@ -2505,7 +2709,7 @@ function readerAi(R) {
         if (!ctl.signal.aborted) { $('autobtn').textContent = got.error ? '다시 시도' : '찾은 문장 없음'; $('autobtn').title = got.error || '핵심 문장을 찾지 못했습니다. 누르면 다시 찾습니다.'; }
         return;
       }
-      auto = found; R.put({autoV: AUTO_V});
+      auto = found; R.put({autoV: AUTO_V, autoKind: doc});
     }
     autoOn = !autoOn;
     autoState(); paint(); R.put({marks, auto, autoOn});
@@ -2572,9 +2776,13 @@ function readerAi(R) {
   async function makeGuide() {
     const ctl = guideBusy = new AbortController();
     guideErr = ''; guideState();
-    const figs = src.map((b, i) => i).filter(i => isFig(i) && srcText(i)).slice(0, 14);
+    const all = src.map((b, i) => i).filter(i => isFig(i) && srcText(i)), isTab = i => !!cells(i);
+    const even = (list, n) => list.length <= n ? list : Array.from({length: n}, (_, k) => list[Math.floor(k * list.length / n)]);
+    const pics = all.filter(i => !isTab(i)), tabs = all.filter(isTab);   // 표준은 표가 많다. 값은 글로 읽으니 이미지는 그림과 표에 고르게 나눈다
+    const nPics = Math.min(pics.length, Math.max(8, 14 - tabs.length));
+    const figs = doc === 'std' ? [...even(pics, nPics), ...even(tabs, 14 - nPics)].sort((a, b) => a - b) : doc === 'lecture' ? even(all, 14) : all.slice(0, 14);
     const images = (await Promise.all(figs.map(i => figImage(i).catch(() => null)))).filter(Boolean);
-    const got = await callAI([{role: 'user', kind: 'guide', text: ''}], images, ctl.signal, g => guideState(guideLines(g.text.slice(0, g.text.lastIndexOf('\n') + 1)).sections.length));
+    const got = await callAI([{role: 'user', kind: 'guide', doc, text: ''}], images, ctl.signal, g => guideState(guideLines(g.text.slice(0, g.text.lastIndexOf('\n') + 1)).sections.length));
     guideBusy = null;
     if (ctl.signal.aborted) { guideState(); return; }
     const d = guideLines(got.text);
@@ -2587,7 +2795,7 @@ function readerAi(R) {
     const {hero, sections, bad} = guideLines(guide), used = new Map(), figs = new Set();
     const h = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
     const arr = x => Array.isArray(x) ? x : [];
-    const rich = t => h(t).replace(/(\[\[\d+)[\d,\s]*\]\](?:\s*\[\[[\d,\s]+\]\])+/g, '$1]]').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\{ai\}/g, '<span class="tag">AI 해석</span>')
+    const rich = t => h(t).replace(/(\[\[\d+)[\d,\s]*\]\](?:\s*\[\[[\d,\s]+\]\])+/g, '$1]]').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\{ai\}/g, '<span class="tag">AI 해석</span>').replace(/\{(의무|권고|허용)\}/g, (m, k) => `<span class="tag ${{'의무': 'must', '권고': 'should', '허용': 'may'}[k]}">${k}</span>`)
       .replace(/\s*\[\[([\d,\s]+)\]\]/g, (m, ns) => ns.split(',').map(Number).filter(n => src[n]).map(n => {
         if (!used.has(n)) used.set(n, used.size + 1);
         return `<button type="button" class="ct" data-n="${n}" aria-label="근거 문단 보기">${used.get(n)}</button>`; }).join(''));
@@ -2616,7 +2824,7 @@ function readerAi(R) {
     };
     const top = `<header class="hero" id="start"><p class="eyebrow">${h(hero.eyebrow)}</p><h1>${h(hero.title)}</h1><p class="lede">${rich(hero.lede)}</p>
 <div class="sum"><h3>3분 요약</h3><ol>${arr(hero.summary).map(x => `<li><b>${h(x.k)}:</b> ${rich(x.t)}</li>`).join('')}</ol></div>
-<p class="how">읽는 법: 파란 상자는 그 절의 핵심입니다. 주황 상자와 <span class="tag">AI 해석</span> 표시는 문서에 적힌 내용이 아니라 AI가 덧붙인 해석입니다. 작은 번호를 누르면 근거가 된 문서 원문이 나옵니다.</p></header>`;
+<p class="how">읽는 법: 파란 상자는 그 절의 핵심입니다. 주황 상자와 <span class="tag">AI 해석</span> 표시는 문서에 적힌 내용이 아니라 AI가 덧붙인 해석입니다. 작은 번호를 누르면 근거가 된 문서 원문이 나옵니다.${/\{(의무|권고|허용)\}/.test(guide) ? ' <span class="tag must">의무</span>는 반드시 지켜야 하는 것(shall), <span class="tag should">권고</span>는 권하는 것(should), <span class="tag may">허용</span>은 해도 되는 것(may)입니다.' : ''}</p></header>`;
     const body = sections.map((s, i) => `<section id="s${i}"><p class="eyebrow">${h(s.eyebrow)}</p><h2>${rich(s.title)}</h2>${s.blocks.map(block).join('\n')}</section>`).join('\n');
     let grp = '';
     const nav = sections.map((s, i) => { const g = s.group && s.group !== grp ? `<li class="grp">${h(grp = s.group)}</li>` : ''; return g + `<li><a href="#s${i}">${h(s.nav || s.title)}</a></li>`; }).join('');
@@ -2675,6 +2883,7 @@ th{background:var(--bg);color:var(--muted);font-size:14px}tr:last-child td{borde
 .gl{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px 20px;margin:20px 0}.gl dt{font-weight:700}.gl dd{margin:0}
 details{margin:12px 0}summary{cursor:pointer;font-weight:700}details p{margin:10px 0 0}
 .tag{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:99px;background:var(--note-soft);color:var(--note);font-size:12px;line-height:1.6;font-weight:700;vertical-align:2px}
+.tag.must{background:var(--accent);color:var(--bg)}.tag.should{background:var(--accent-soft);color:var(--accent)}.tag.may{background:var(--code);color:var(--muted)}
 .ct{min-width:20px;height:20px;margin-left:3px;padding:0 5px;border:0;border-radius:6px;background:var(--accent-soft);color:var(--accent);font:700 11px/20px Pretendard,sans-serif;vertical-align:3px;cursor:pointer}
 .ct:hover{background:var(--accent);color:var(--bg)}
 dialog{width:min(640px,calc(100vw - 32px));max-height:70vh;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);font-size:16px;line-height:1.7}
@@ -2787,7 +2996,7 @@ links.forEach(function(a,i){a.onclick=function(e){e.preventDefault();secs[i].scr
     const ctl = quizBusy = new AbortController(), old = quiz, items = t => t.split('\n').map(l => { try { return JSON.parse(l); } catch (e) { return null; } })
       .filter(q => q && q.q && Array.isArray(q.options) && q.options.length > 1 && q.options[q.answer] != null).slice(0, qset.n);
     quizErr = ''; quiz = {items: [], picks: {}}; drawQuiz();
-    const got = await callAI([{role: 'user', kind: 'quiz', text: `문제 ${qset.n}개, 난이도 ${qset.hard ? '어려움' : '쉬움'}`}], [], ctl.signal, g => { const n = items(g.text.slice(0, g.text.lastIndexOf('\n') + 1)); if (n.length !== quiz.items.length) { quiz.items = n; drawQuiz(); } });
+    const got = await callAI([{role: 'user', kind: 'quiz', doc, text: `문제 ${qset.n}개, 난이도 ${qset.hard ? '어려움' : '쉬움'}`}], [], ctl.signal, g => { const n = items(g.text.slice(0, g.text.lastIndexOf('\n') + 1)); if (n.length !== quiz.items.length) { quiz.items = n; drawQuiz(); } });
     quizBusy = null; quiz.items = items(got.text);
     if (!quiz.items.length) { quiz = old; quizErr = ctl.signal.aborted ? '' : got.error || '문제를 만들지 못했습니다. 다시 눌러 주세요.'; }
     R.put({quiz}); drawQuiz();
@@ -2802,8 +3011,32 @@ links.forEach(function(a,i){a.onclick=function(e){e.preventDefault();secs[i].scr
   side.load((R.ex.ai || []).filter((m, i, a) => m.kind !== 'summary' && !(i && a[i - 1].kind === 'summary')));   // 예전 요약은 새 요약 칸이 대신한다
 }
 
+/** 목차를 한 문단으로 뭉쳐 저장한 예전 문서: 글자는 그대로 두고(하이라이트 자리가 어긋나지 않게) 항목마다 줄만 나눈다 */
+function splitOldToc(parts) {
+  return parts && parts.map(html => {
+    if (!LEADER.test(html)) return html;
+    const t = document.createElement('template'); t.innerHTML = html;
+    for (const p of t.content.querySelectorAll('p:not(.cap):not(.toci)')) {
+      if (p.children.length || !LEADER.test(p.textContent)) continue;
+      const text = p.textContent, re = new RegExp(`(.*?)(\\s*(?:${LEADER.source})\\s*)(\\d{1,4}(?!\\d))(\\s*)`, 'gs'), rows = [];
+      let end = 0;
+      for (let m; (m = re.exec(text)) && m.index === end;) { rows.push(m); end = re.lastIndex; }
+      if (!rows.length) continue;
+      p.textContent = '';
+      for (const [, name, dots, page, gap] of rows) {
+        const row = document.createElement('span'), part = (cls, x) => { const e = document.createElement('span'); e.className = cls; e.textContent = x; return e; };
+        row.className = 'tocl l' + tocLevel(name);
+        row.append(name, part('dots', dots), part('pg', page), part('dots', gap));
+        p.append(row);
+      }
+      p.append(text.slice(end));
+    }
+    return t.innerHTML;
+  });
+}
 /** trParts 가 null 이면 원문만 보인다. native: 원래 한국어 문서라 번역이 필요 없다 */
 function buildReaderHtml(origParts, trParts, native) {
+  origParts = splitOldToc(origParts); trParts = splitOldToc(trParts);
   const json = JSON.stringify({orig: origParts, tr: trParts, key: readerKey(), init: readReaderState()}).replace(/</g, '\\u003c');
   const hint = trParts || native ? '' : '번역되지 않은 원문입니다. 주소창의 번역 아이콘(또는 우클릭 → 한국어로 번역)을 누르세요.';
   return `<!DOCTYPE html>
@@ -2845,6 +3078,7 @@ ${hint ? `<p class="hint">${hint}</p>` : ''}
 <p class="orphan" id="pbt-orphan" hidden>Readie 탭이 닫혀 있어 새 대화와 메모가 저장되지 않습니다. Readie를 다시 열고 라이브러리에서 이 문서를 다시 열어 주세요.</p>
 <div class="aiview" id="pbt-viewask">
 <div class="aiscroll">
+<p class="kindrow" id="pbt-kindrow"><label for="pbt-kind">문서 종류</label><select id="pbt-kind"></select><span id="pbt-kindnote" role="status" hidden>"다시 요약"이나 해설의 "다시 만들기"를 누르면 이 틀로 새로 씁니다.</span></p>
 <p id="pbt-sumerr" class="ainote" hidden></p>
 <div class="aiempty" id="pbt-aiempty"><button type="button" id="pbt-aisum">문서 요약하기</button></div>
 <div id="pbt-sums"></div>
@@ -3103,13 +3337,27 @@ function isKoreanDoc(parts) {
   return ko >= 20 && ko / (ko + en) >= 0.3;
 }
 
+const TR_EL = 'h1,h2,h3,p,li,figcaption,.st';
+/** 전에 번역한 문단: 원문 → 번역문. 다시 만들 때 그대로인 문단은 새로 번역하지 않는다 */
+function oldTranslations(book) {
+  const memo = new Map();
+  if (!book || book.native) return memo;
+  book.orig.forEach((html, i) => {
+    const [a, b] = [html, book.ko[i] || ''].map(h => { const t = document.createElement('template'); t.innerHTML = h; return [...t.content.querySelectorAll(TR_EL)]; });
+    if (a.length !== b.length) return;
+    a.forEach((e, k) => {
+      const [mark, text] = splitMarker(e.textContent, /^H\d$/.test(e.tagName)), ko = b[k].textContent;
+      if (ko !== e.textContent && ko.startsWith(mark)) memo.set(text, Promise.resolve(ko.slice(mark.length)));
+    });
+  });
+  return memo;
+}
 /** 읽기 부분(HTML 문자열들)의 글을 한국어로 바꾼다. 그림·코드(pre)는 그대로 */
-async function translateParts(parts, tr, token, onStep) {
+async function translateParts(parts, tr, token, onStep, memo = new Map()) {
   const tpls = parts.map(h => { const t = document.createElement('template'); t.innerHTML = h; return t; });
-  const els = tpls.flatMap(t => [...t.content.querySelectorAll('h1,h2,h3,p,li,figcaption,.st')]
+  const els = tpls.flatMap(t => [...t.content.querySelectorAll(TR_EL)]
     .filter(e => !e.closest('pre') && e.textContent.trim() && !e.querySelector('p,li,figure')));
   let done = 0, i = 0;
-  const memo = new Map();
   const once = text => { if (!memo.has(text)) memo.set(text, tr.translate(text)); return memo.get(text); };
   const worker = async () => {
     while (i < els.length) {
@@ -3360,7 +3608,7 @@ async function showInfo(m) {
   $d('.iopen').onclick = () => openSaved(m);
   $d('.iredo').onclick = async () => {
     if (S.prepBusy || Q.live) { setStatus('진행 중인 번역이 끝난 뒤에 다시 눌러 주세요.'); return; }
-    if (!await (window.readieAsk || confirm)(`"${m.ko}"을(를) 처음부터 다시 번역할까요?\n글이나 그림 배치가 이상할 때 씁니다. 하이라이트, 노트, 대화는 남습니다.`)) return;
+    if (!await (window.readieAsk || confirm)(`"${m.ko}"을(를) 다시 만들까요?\n글이나 그림 배치가 이상할 때 씁니다. 그대로인 문단은 전 번역을 쓰고, 달라진 곳만 새로 번역합니다. 하이라이트, 노트, 대화는 남습니다.`)) return;
     getTranslator();
     startFile({name: m.name, size: m.size, lastModified: m.lastModified, libKey: m.key, again: true});
   };
@@ -3479,7 +3727,7 @@ if (S.outdated) { setNotice('이 번역본은 표나 슬라이드가 잘리던 �
     if (tr) {
       ko = await translateParts(orig, tr, token, (d, t) => {
         setStatus(`한국어로 번역 중… ${d} / ${t}`, readSpan + d / t * (99 - readSpan));
-      });
+      }, redo ? oldTranslations(saved) : undefined);
       if (token !== S.prepToken) return;
     }
     if (ko) {
@@ -3695,6 +3943,7 @@ async function buildKoPdf(parts) {
         y += 9;
       } else if (el.tagName === 'FIGURE') figure(el);
       else if (el.classList.contains('cap')) { font('normal', 9, 70); para(el.textContent, {x: M + 8, bar: true, after: 9}); }
+      else if (el.classList.contains('toci')) { const lv = +el.className.slice(-1); font(lv === 1 ? 'bold' : 'normal', 10.5); para(`${el.textContent} ······ ${el.dataset.pg}`, {x: M + (lv - 1) * 16, after: 3}); }
       else { font('normal', 10.5); para(el.textContent); }
     }
     await sleep(0);

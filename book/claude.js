@@ -62,12 +62,13 @@
   }});
 
   /* ---------- AI 답: ai_paper.py 의 ask_text()·build_prompt() 와 같은 글을 만든다 ---------- */
+  const forDoc = (name, doc) => P[name + '_' + (doc || '').toUpperCase()] || P[name];   // 그 종류의 지시문이 없으면 논문 것
   const askText = (m, past) => {
     const kind = m.kind || '', body = (m.text || '').slice(0, 20000), quote = (m.quote || '').slice(0, 6000);
-    if (kind === 'summary') return P.SUMMARY;
-    if (kind === 'quiz') return P.QUIZ + '\n' + body;
-    if (kind === 'guide') return P.GUIDE;
-    if (kind === 'highlight') return body === 'deck' ? P.HIGHLIGHT_DECK : P.HIGHLIGHT;
+    if (kind === 'summary') return forDoc('SUMMARY', m.doc);
+    if (kind === 'quiz') return forDoc('QUIZ', m.doc) + '\n' + body;
+    if (kind === 'guide') return forDoc('GUIDE', m.doc);
+    if (kind === 'highlight') return body === 'deck' ? P.HIGHLIGHT_DECK : forDoc('HIGHLIGHT', m.doc);
     const head = P.heads[kind] || 'selected_passage', plain = kind !== 'translate' && kind !== 'infographic';
     return (quote ? `<${head}>\n${quote}\n</${head}>\n` : '') + (P.tasks[kind] || body)
       + (!past && plain && m.first ? P.TITLE : '') + (!past && plain && m.pop ? P.FOLLOW : '');
@@ -77,6 +78,34 @@
     return (past.length ? '<conversation>\n' + past.map(m => m.role === 'assistant' ? `<assistant>\n${(m.text || '').slice(0, 20000)}\n</assistant>`
       : `<user>\n${m.kind === 'summary' ? '(문서 요약 요청)' : askText(m, true)}\n</user>`).join('\n') + '\n</conversation>\n\n' : '') + askText(last);
   };
+  /** 한 번에 못 읽는 긴 문서: 앞부분은 그대로 두고, 넘치는 뒷부분은 나눠 읽어 간추린 글로 바꾼다 */
+  const digests = new Map(), DIGEST_BYTES = 24000, PART_BYTES = 200000;
+  async function fitLong(sample, title, paper, room, signal, emit) {
+    const lines = paper.split('\n'), size = lines.map(l => bytes(l) + 1), total = size.reduce((a, n) => a + n, 0);
+    let k = 1;
+    while (k < 6 && total - (room - DIGEST_BYTES * k) > PART_BYTES * k) k++;
+    const parts = [[]]; let lost = 0, n = 0, max = room - DIGEST_BYTES * k;
+    lines.forEach((l, i) => {
+      if (n + size[i] > max && parts.length <= k) { parts.push([]); n = 0; max = PART_BYTES; }
+      n += size[i]; if (n <= max) parts[parts.length - 1].push(l); else lost += size[i];
+    });
+    const [head, ...rest] = parts.map(p => p.join('\n'));
+    let done = 0;
+    emit({note: `문서가 길어 뒷부분을 먼저 나눠 읽는 중… 0/${rest.length}`});
+    const notes = await Promise.all(rest.map(async part => {
+      const key = title + '|' + part.length + '|' + part.slice(0, 200);
+      if (!digests.has(key)) {
+        const {text} = await sample(`<paper title=${JSON.stringify(title)}>\n${part}\n</paper>\n\n${P.DIGEST}`, {effort: 'low', cache: false, signal});
+        digests.set(key, text);
+      }
+      emit({note: `문서가 길어 뒷부분을 먼저 나눠 읽는 중… ${++done}/${rest.length}`});
+      let t = digests.get(key);
+      while (bytes(t) > DIGEST_BYTES - 40) t = t.slice(0, Math.floor(t.length * 0.95));
+      return t;
+    }));
+    emit({note: '문서가 길어 뒷부분은 간추려 읽고 썼습니다.' + (lost ? ` 끝부분 ${Math.ceil(lost * 100 / total)}%는 읽지 못했습니다.` : '')});
+    return head + '\n<digest>\n' + notes.join('\n') + '\n</digest>';
+  }
   async function ask({title, paper, messages, images}, signal, emit) {
     const sample = await cap('sample');
     if (!sample) return emit({error: 'Claude 안에서 연 화면에서만 AI를 쓸 수 있습니다.'});
@@ -85,6 +114,7 @@
     const ending = (pics.length ? '첨부한 이미지: ' + pics.map((p, i) => `${i + 1}번째는 [[${p.at}]]`).join(', ') + '\n\n' : '') + buildPrompt(messages);
     const room = MAX_BYTES - bytes(P.RULES + title + ending);
     let text = paper;
+    if (bytes(paper) > room && /^(guide|summary|quiz|highlight)$/.test(messages[messages.length - 1].kind || '')) paper = text = await fitLong(sample, title, paper, Math.min(room - 200, MAX_BYTES - bytes(P.RULES + title) - 9000), signal, emit);
     while (bytes(text) > room && text) text = text.slice(0, Math.floor(text.length * Math.min(0.97, room / bytes(text))));
     if (text.length < paper.length) emit({note: `문서가 길어 앞부분 ${Math.floor(text.length * 100 / paper.length)}%만 읽고 답합니다.`});
     const opt = {effort: 'low', cache: false, signal, onText: u => emit({t: u.delta})};
@@ -179,8 +209,8 @@
   /* ---------- 확인창·입력창 ---------- */
   window.readieAsk = (text, input) => new Promise(res => {
     const d = document.createElement('dialog');
-    d.style.cssText = 'max-width:min(420px,90vw);padding:24px;border:1px solid #d2d2d2;border-radius:14px;font:inherit;white-space:pre-line';
-    d.innerHTML = '<form method="dialog"><p style="margin:0 0 16px"></p><input type="text" id="readie-ask" style="width:100%;height:44px;margin:0 0 16px;padding:0 12px;border:1px solid #c4c4c4;border-radius:8px;font:inherit"><div style="display:flex;gap:8px;justify-content:flex-end"><button value="" formnovalidate>취소</button><button value="ok" class="hot">확인</button></div></form>';
+    d.style.cssText = 'max-width:min(420px,90vw);padding:24px;border:1px solid #d2d2d2;border-radius:14px;background:#fff;color:#000;color-scheme:light;font:inherit;white-space:pre-line';
+    d.innerHTML = '<form method="dialog"><p style="margin:0 0 16px"></p><input type="text" id="readie-ask" style="width:100%;height:44px;margin:0 0 16px;padding:0 12px;border:1px solid #c4c4c4;border-radius:8px;font:inherit"><div style="display:flex;gap:8px;justify-content:flex-end"><button value="" formnovalidate style="background:#f0f0f3;color:#000">취소</button><button value="ok" class="hot">확인</button></div></form>';
     d.querySelector('p').textContent = text;
     const box = d.querySelector('input');
     box.setAttribute('aria-label', text);
