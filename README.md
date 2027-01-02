@@ -49,7 +49,22 @@ UI·UX 스토리보드: [웹 버전](docs/storyboard-web.pdf) · [앱 버전](do
 
 ### 앱 만들기
 
-Claude Code에서 `/readie:setup` 한 번으로 자기 Claude 계정에 설치합니다. → [방법](docs/guide.md#앱-만들기)
+Readie 플러그인을 설치하고 명령어 하나를 실행하면 자기 Claude 계정에 만들어집니다. Claude Pro 이상 요금제가 필요합니다.
+
+1. claude.ai의 [플러그인 설정](https://claude.ai/customize/plugins)에서 **Add → Add marketplace**를 누르고 `bnow0806/pdf-translator`를 넣습니다. 검색창에서는 나오지 않습니다.
+2. 목록에 나온 **readie**를 설치합니다.
+3. [Claude Code 웹](https://claude.ai/code)에서 새 세션을 열고 `/readie:setup`을 입력합니다.
+4. 알려 준 주소를 엽니다. 태블릿에서는 Chrome 메뉴의 **홈 화면에 추가**로 아이콘을 만듭니다.
+
+터미널을 쓴다면 1, 2번 대신 아래 한 줄을 입력하고 Claude Code에서 `/readie:setup`을 실행합니다.
+
+```bash
+claude plugin install readie --marketplace bnow0806/pdf-translator
+```
+
+![터미널에서 readie 플러그인을 설치한 결과](docs/plugin-terminal.png)
+
+업데이트와 직접 빌드하는 방법은 [사용 안내](docs/guide.md#앱-만들기)에 있습니다.
 
 > AI 기능과 앱 버전은 논문 글을 Claude로 보내고, 로그인한 계정의 사용량을 씁니다.
 
