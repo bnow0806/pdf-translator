@@ -88,6 +88,16 @@ main.libview:not(.book){max-width:none;padding:0}
 .tags i,.tags button{min-height:0;padding:2px 9px;border:0;border-radius:7px;background:#ededf7;color:#42479a;font-size:13px;line-height:1.55;font-style:normal;font-weight:500;white-space:normal;text-align:left}
 #libTable .tags{max-height:54px;overflow:hidden}
 .lib ul{margin:0;padding:12px 24px;list-style:none}
+.queue{margin:0 24px 16px;padding:14px 18px;border-radius:12px;background:var(--soft)}
+.qhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.qhead b{flex:1 1 200px;font-size:16px}
+.qhead button{min-height:40px;padding:0 14px;background:#fff;font-size:14px}
+#qNote{margin-top:6px;font-size:14px;color:var(--err)}#qNote:empty{display:none}
+#qList{max-height:264px;margin:8px 0 0;padding:0;overflow-y:auto;list-style:none;font-size:14px}
+#qList li{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid var(--line)}
+#qList span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qList em{max-width:60%;padding:6px 0;font-style:normal;color:var(--mute);text-align:right}
+#qList .run em{color:var(--brand);font-weight:700}#qList .done em{color:var(--done)}#qList .fail em{color:var(--err)}
+#qList button{width:44px;min-height:44px;padding:0;border:0;font-size:20px;font-weight:400}
 #libNone{padding:60px 24px;text-align:center;color:var(--mute)}
 .v-card:not(.hide){display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:26px 20px}
 .libopen{display:block;width:100%;min-height:0;padding:0;border:0;border-radius:14px;text-align:left;white-space:normal;font-size:15px;line-height:1.45;font-weight:500}
@@ -176,14 +186,14 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
   <label class="banner" id="drop">
     <span>
       <b>영어 PDF를 <br>한국어로 읽으세요</b>
-      <span class="how">PDF를 끌어다 놓으면 바로 번역합니다</span>
+      <span class="how">PDF를 끌어다 놓으면 바로 번역합니다. 여러 편도 됩니다</span>
       <span class="pick">PDF 선택</span>
     </span>
     <span class="devices" aria-hidden="true">
       <span class="dev"><span>Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do.</span></span>
       <span class="dev"><span>앨리스는 강둑에서 언니 곁에 앉아 아무 할 일도 없이 있는 것이 점점 지겨워지기 시작했다.</span></span>
     </span>
-    <input type="file" id="pick" accept="application/pdf,.pdf" aria-label="PDF 선택">
+    <input type="file" id="pick" accept="application/pdf,.pdf" multiple aria-label="PDF 선택 (여러 편 가능)">
   </label>
 
   <section class="recent hide" id="recent" aria-labelledby="recentTitle"><div><h2 id="recentTitle">최근 열어본 논문</h2><a href="#library">라이브러리 전체 보기</a></div><ul id="recentList"></ul></section>
@@ -199,6 +209,11 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
         <select id="libSort" aria-label="정렬"><option value="added">추가한 순</option><option value="opened">최근 열어본 순</option><option value="title">제목 순</option><option value="stars">평점 높은 순</option></select>
         <div class="libviews" id="libViews" role="group" aria-label="보기 방식"><button type="button" data-v="table" aria-label="목록" title="목록"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button type="button" data-v="card" aria-label="카드" title="카드"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></svg></button></div>
         <button type="button" class="hot" id="libUp">논문 업로드</button></div>
+      <section class="queue hide" id="queue" aria-labelledby="qTitle">
+        <div class="qhead"><b id="qTitle" role="status"></b><button type="button" id="qGo">이어서 하기</button><button type="button" id="qRetry">실패한 논문 다시 시도</button><button type="button" id="qDrop">대기 중인 논문 빼기</button><button type="button" id="qClose">닫기</button></div>
+        <p id="qNote"></p>
+        <ol id="qList"></ol>
+      </section>
       <table id="libTable" class="hide"><thead><tr><th>제목</th><th>평점</th><th>노트</th><th>태그</th><th>추가일</th></tr></thead><tbody id="libRows"></tbody></table>
       <ul id="libGrid" class="v-card hide"></ul>
       <p class="hide" id="libNone">논문이 없습니다. PDF를 끌어다 놓으면 추가됩니다.</p>
@@ -244,6 +259,8 @@ const CAPCODE = /^\s*(Listing|Algorithm|Code)\s*\d/i;
 const BULLET = /^([•●▪◦‣∙·–\-]|\?\?|\(?\d{1,2}[.)])\s+/;
 const SC = 1.5, HI = 3;
 const S = {file: null, doc: null, figs: [], blocks: [], title: '', range: null, htmlForFile: null, serverOk: false, pdfJobId: null, busyPdf: false, chromeLock: false, prepToken: 0, prepBusy: false, reader: null};
+
+const Q = {items: [], now: null, live: false, stop: ''};   // 한꺼번에 고른 PDF 의 대기열. state: wait → run → done(추가함)·have(이미 있음)·fail
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -335,8 +352,8 @@ window.addEventListener('load', async () => {
     } catch (e) { console.warn('글꼴', name, e); }
   }
 });
-function showBook(f) {
-  $('#main').classList.add('book');
+function showBook(f, quiet) {
+  if (!quiet) $('#main').classList.add('book');   // 대기열은 보던 화면을 바꾸지 않는다
   $('#main').classList.remove('bad');
   markNav();
   uiShow('again', true); uiShow('coverPage', false); uiShow('notice', false);
@@ -351,7 +368,11 @@ function showCover(cv) {
   c.getContext('2d').drawImage(cv, 0, 0);
   uiShow(c, true);
 }
-function setPct(text, cls = '') { const p = $('#pct'); p.textContent = text; p.className = cls; }
+function setPct(text, cls = '') {
+  const p = $('#pct'); p.textContent = text; p.className = cls;
+  const q = Q.now && $('#qList .run em');
+  if (q) q.textContent = '번역 중 ' + text;
+}
 function setNotice(text) { $('#noticeText').textContent = text; uiShow('notice', !!text); }
 /** 번역된 제목을 크게, 원래 제목은 아래에 작게 */
 function showKoTitle(html) {
@@ -425,20 +446,100 @@ function needsOcr(items, px) {
 }
 
 /* ---------- 파일 ---------- */
+const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+/** 한 편이면 바로 열고, 여러 편이거나 대기열이 도는 중이면 대기열에 넣는다 */
+function addFiles(list) {
+  const all = [...(list || [])], pdfs = all.filter(isPdf);
+  if (!pdfs.length || (pdfs.length === 1 && !Q.live)) { setFile(pdfs[0] || all[0]); return; }
+  const id = f => f.name + '|' + f.size;
+  if (!Q.live) Q.items = Q.items.filter(x => x.state === 'wait' || x.state === 'fail');
+  const had = new Set(Q.items.filter(x => x.state === 'wait' || x.state === 'run').map(x => id(x.file)));
+  for (const f of pdfs) {
+    if (had.has(id(f))) continue;
+    had.add(id(f));
+    Q.items = Q.items.filter(x => x.state !== 'fail' || id(x.file) !== id(f));   // 실패한 것을 다시 고르면 새로 한다
+    Q.items.push({file: f, state: 'wait', why: ''});
+  }
+  Q.skipped = all.length - pdfs.length;
+  getTranslator();   // 번역 모델은 파일을 고른 직후라야 내려받을 수 있다
+  if (location.hash === '#library') goView(); else location.hash = '#library';
+  runQueue();
+}
+/** 번역 상태(S)가 하나뿐이라 한 편씩 차례로 한다 */
+async function runQueue() {
+  if (Q.live) return;
+  Q.live = true; Q.stop = '';
+  drawQueue();
+  try {
+    if (S.prepBusy) await S.prep;   // 먼저 고른 한 편을 마저 끝낸다
+    for (let it; !Q.stop && (it = Q.items.find(x => x.state === 'wait'));) {
+      Q.now = it; it.state = 'run'; it.why = '';
+      startFile(it.file, true);
+      drawQueue();
+      const row = $('#qList .run'), box = $('#qList');
+      if (row) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 88;   // 번역 중인 줄이 보이게
+      await S.prep;
+      const put = await S.put;
+      if (put) it.state = put;
+      else if (S.trStop) { it.state = 'wait'; Q.stop = S.trStop; }   // 번역 자체가 막혔으면 나머지도 실패하므로 멈춰 둔다
+      else {
+        it.state = 'fail';
+        it.why = put === false ? '저장하지 못함 (저장 공간을 확인해 주세요)' : S.trFailed ? `${S.trFailed}개 문단을 번역하지 못함`
+          : S.ocrError && S.koParts ? '글자를 인식하지 못함' : $('#status').textContent || '번역하지 못함';
+      }
+    }
+  } finally {
+    Q.live = false; Q.now = null;
+    drawQueue();
+  }
+}
+function drawQueue() {
+  const n = s => Q.items.filter(x => x.state === s).length, all = Q.items.length, wait = n('wait'), fail = n('fail'), have = n('have');
+  uiShow('queue', all > 0);
+  if (!all) return;
+  uiShow('libNone', false);
+  $('#qTitle').textContent = Q.live ? `논문 추가 중: ${all}편 중 ${all - wait - n('run')}편 끝남` : Q.stop ? `멈춤: ${wait}편 남음`
+    : [`${n('done')}편을 추가했습니다`, have && `${have}편은 이미 있습니다`, fail && `${fail}편은 추가하지 못했습니다`].filter(Boolean).join(', ');
+  $('#qNote').textContent = [Q.stop, Q.skipped && `PDF가 아닌 파일 ${Q.skipped}개는 뺐습니다.`].filter(Boolean).join(' ');
+  uiShow('qGo', !Q.live && wait > 0); uiShow('qRetry', !Q.live && !wait && fail > 0); uiShow('qDrop', wait > 0); uiShow('qClose', !Q.live && !wait);
+  const box = $('#qList'), top = box.scrollTop;
+  box.textContent = '';
+  for (const it of Q.items) {
+    const li = document.createElement('li'), name = document.createElement('span'), st = document.createElement('em');
+    li.className = it.state;
+    name.textContent = name.title = it.file.name;
+    st.textContent = {wait: '대기 중', run: '번역 중 ' + $('#pct').textContent, done: '추가함', have: '이미 있음', fail: it.why}[it.state];
+    li.append(name, st);
+    if (it.state === 'wait') {
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', it.file.name + ' 빼기');
+      x.onclick = () => { Q.items = Q.items.filter(y => y !== it); endStop(); };
+      li.append(x);
+    }
+    box.append(li);
+  }
+  box.scrollTop = top;
+}
+function endStop() { if (!Q.items.some(x => x.state === 'wait')) Q.stop = ''; drawQueue(); if (!Q.items.length) drawLibrary(); }
+$('#qGo').addEventListener('click', runQueue);
+$('#qRetry').addEventListener('click', () => { for (const x of Q.items) if (x.state === 'fail') x.state = 'wait'; runQueue(); });
+$('#qDrop').addEventListener('click', () => { Q.items = Q.items.filter(x => x.state !== 'wait'); endStop(); });
+$('#qClose').addEventListener('click', () => { Q.items = []; drawQueue(); drawLibrary(); });
+addEventListener('beforeunload', e => { if (Q.live || Q.stop) e.preventDefault(); });   // 대기 중인 파일은 창을 닫으면 사라진다
 function setFile(f) {
   if (!f) return;
-  if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') {
+  if (!isPdf(f)) {
     const st = document.getElementById('status');
     if (st) { st.textContent = `PDF 파일이 아닙니다: ${f.name}. PDF 파일을 골라 주세요.`; st.classList.add('err'); }
     return;
   }
   startFile(f);
 }
-function startFile(f) {
+function startFile(f, quiet) {
   S.file = f;
   const fn = document.getElementById('fname');
   if (fn) fn.textContent = f.name;
-  showBook(f);
+  showBook(f, quiet);
   S.htmlForFile = null;
   S.blocks = [];
   barPct = 0;
@@ -472,7 +573,7 @@ function bindFileUi() {
     return;
   }
   // value 를 비워 둬야 같은 파일을 다시 골라도 change 가 다시 발생한다
-  pick.addEventListener('change', () => { setFile(pick.files && pick.files[0]); pick.value = ''; });
+  pick.addEventListener('change', () => { addFiles(pick.files); pick.value = ''; });
   $('#again').addEventListener('click', () => pick.click());
   $('#back').addEventListener('click', () => { $('#main').classList.add('book'); markNav(); });
   // 홈과 라이브러리는 주소(#home, #library)로 나눈다: 새로고침과 뒤로 가기가 그대로 통한다
@@ -484,7 +585,7 @@ function bindFileUi() {
   document.addEventListener('drop', e => {
     e.preventDefault();
     document.body.classList.remove('over');
-    setFile(e.dataTransfer.files && e.dataTransfer.files[0]);
+    addFiles(e.dataTransfer.files);
   });
 }
 bindFileUi();
@@ -3093,9 +3194,10 @@ const cachePut = (f, book) => {
     st('books').put(b);
     const old = st('meta').get(b.key);
     old.onsuccess = () => st('meta').put({...bookMeta(b), ...Object.fromEntries(MINE.filter(k => old.result && old.result[k] !== undefined).map(k => [k, old.result[k]]))});
-  }).then(showLibrary).catch(e => {
+  }).then(() => { showLibrary(); return 'done'; }).catch(e => {
     console.warn('라이브러리 저장 실패:', e);
     setNotice('라이브러리에 저장하지 못했습니다. 지금 읽을 수는 있지만 다음에는 PDF를 다시 골라야 합니다.');
+    return false;
   });
 };
 
@@ -3167,7 +3269,7 @@ function drawLibrary() {
   const order = lib.place === '#recent' ? (a, b) => b.opened - a.opened : {added: (a, b) => b.at - a.at, opened: (a, b) => (b.opened || 0) - (a.opened || 0),
     title: (a, b) => a.ko.localeCompare(b.ko, 'ko'), stars: (a, b) => (b.stars || 0) - (a.stars || 0) || b.at - a.at}[lib.sort] || ((a, b) => b.at - a.at);
   const list = all.filter(m => (lib.place === '#recent' ? m.opened : !lib.place || m.folder === lib.place) && words.every(w => hay(m).includes(w))).sort(order);
-  uiShow('libNone', !list.length); uiShow('libTable', lib.view === 'table' && list.length > 0); uiShow('libGrid', lib.view === 'card');
+  uiShow('libNone', !list.length && !Q.items.length); uiShow('libTable', lib.view === 'table' && list.length > 0); uiShow('libGrid', lib.view === 'card');
   const body = $('#libRows'), grid = $('#libGrid');
   body.textContent = ''; grid.textContent = '';
   const tags = m => (m.tags || []).map(t => `<i>${esc(t)}</i>`).join('');
@@ -3255,7 +3357,20 @@ function drawRecent() {
     box.append(li);
   }
 }
+/** 번역이 도는 동안에는 그 상태(S)를 건드리지 않고 저장된 번역본만 연다 */
+async function openBeside(m) {
+  const f = {name: m.name, size: m.size, lastModified: m.lastModified, libKey: m.key};
+  await loadNotes(f.name + '|' + f.size, m.key);
+  const book = await cacheGet(f);
+  if (!book) { setStatus('저장된 번역본을 읽지 못했습니다.'); return; }
+  await openTab(f, () => {
+    const keep = {file: S.file, title: S.title};
+    Object.assign(S, {file: f, title: book.title});   // buildReaderHtml 이 도는 동안만 바꿔 둔다 (중간에 끊기지 않는다)
+    try { return buildReaderHtml(book.orig, book.native ? null : book.ko, book.native); } finally { Object.assign(S, keep); }
+  });
+}
 async function openSaved(m) {
+  if (S.prepBusy || Q.live) { if (!S.chromeLock) await openBeside(m); return; }
   startFile({name: m.name, size: m.size, lastModified: m.lastModified});
   await S.prep;
   if (S.reader && !S.outdated) openReader();   // 새로 만들어야 하는 것은 안내 화면에 머문다
@@ -3299,7 +3414,7 @@ async function showSavedCover(url) {
 async function prepareForReading() {
   const token = ++S.prepToken;
   S.reader = null; S.koParts = null; S.badFile = false; setSaveBtn(); S.prepBusy = true;
-  S.trFailed = 0;
+  S.trFailed = 0; S.trStop = ''; S.put = null;   // put: 라이브러리에 들어갔는지 ('done'·'have'·false)
   resetProgress();
   setOpenBtn('', false);
   const file = S.file;
@@ -3316,6 +3431,7 @@ async function prepareForReading() {
       await showSavedCover(saved.cover).catch(() => {});
       if (token === S.prepToken) {
         showReady(saved);
+        if (!S.outdated) S.put = 'have';
 if (S.outdated) { setNotice('이 번역본은 표나 슬라이드가 잘리던 예전 방식으로 만든 것입니다. 같은 PDF 파일을 다시 고르면 새로 만듭니다. 하이라이트, 노트, 대화는 그대로 남습니다.'); setPct('새로 만들기 필요', 'err'); setOpenBtn('PDF 다시 고르기', true); }
       }
       return;
@@ -3345,7 +3461,7 @@ if (S.outdated) { setNotice('이 번역본은 표나 슬라이드가 잘리던 �
                     cover: $('#coverPage').toDataURL('image/jpeg', 0.85), pdf: new Blob([await file.arrayBuffer()], {type: 'application/pdf'})};
       if (redo) await moveNotes(readerKey(), book);
       showReady(book);
-      if (!book.failed && !book.ocrError) cachePut(file, book);   // 온전한 결과만 보관한다
+      if (!book.failed && !book.ocrError) S.put = cachePut(file, book);   // 온전한 결과만 보관한다
       return;
     }
     // 번역 기능이 있는데 준비에 실패했으면(첫 모델 내려받기 등) 다시 시도, 아예 없는 브라우저면 원문이라도 연다
@@ -3354,6 +3470,7 @@ if (S.outdated) { setNotice('이 번역본은 표나 슬라이드가 잘리던 �
     setStatus(canRetry ? '번역 기능을 준비하지 못했습니다. "다시 시도"를 눌러 주세요.'
                        : '이 브라우저는 자동 번역을 지원하지 않습니다. 최신 Chrome에서 열어 주세요.', 100);
     $('#status').classList.add('err');
+    S.trStop = $('#status').textContent;
     setPct('번역 안 됨', 'err');
     setOpenBtn(canRetry ? '다시 시도' : '원문 열기', true);
   } catch (e) {
@@ -3385,7 +3502,10 @@ async function openReader(ev) {
   }
   if (S.badFile) { $('#pick').click(); return; }
   if (S.outdated && ev && ev.currentTarget.id === 'openChrome') { $('#pick').click(); return; }
-  if (!S.reader) { uiShow('again', true); prepareForReading(); return; }   // 실패 후 "다시 시도"
+  if (!S.reader) { uiShow('again', true); S.prep = prepareForReading(); return; }   // 실패 후 "다시 시도"
+  await openTab(S.file, S.reader);
+}
+async function openTab(file, makeHtml) {
   S.chromeLock = true;
   // 팝업 차단을 피하려고 클릭 순간에 탭을 연다.
   const w = window.readieFrame ? window.readieFrame() : window.open('', '_blank');   // Claude 웹앱에서는 새 탭을 못 연다
@@ -3396,10 +3516,10 @@ async function openReader(ev) {
   }
   readerTabs.add(w);
   dbRun('readwrite', st => {   // 최근 열어본 순으로 정렬하려고 연 때를 적는다
-    const g = st('meta').get(cacheKey(S.file));
+    const g = st('meta').get(cacheKey(file));
     g.onsuccess = () => { if (g.result) st('meta').put({...g.result, opened: Date.now()}); };
   }).then(showLibrary).catch(() => {});
-  const html = S.reader();
+  const html = makeHtml(), busy = S.prepBusy || Q.live;
   try {
     // 1순위: blob: 주소(새로고침해도 유지). Chrome 이 file:// 에서 이 이동을 막으면 탭이 멈추므로,
     // 읽기 탭이 뜬다는 신호(postMessage)가 2.5초 안에 안 오면 문서를 직접 써 넣는다.
@@ -3411,7 +3531,7 @@ async function openReader(ev) {
     if (!window.readieFrame) try { w.location.replace(URL.createObjectURL(new Blob([html], {type: 'text/html;charset=utf-8'}))); } catch (e) {}
     if (window.readieFrame || !(await ready)) { w.document.open(); w.document.write(html); w.document.close(); }
     if (window.readieFrameReady) window.readieFrameReady(w);
-    setStatus(S.koParts ? '새 탭에서 번역본을 열었습니다.' : '새 탭에서 원문을 열었습니다.');
+    if (!busy) setStatus(S.koParts ? '새 탭에서 번역본을 열었습니다.' : '새 탭에서 원문을 열었습니다.');
   } catch (e) {
     setStatus('탭을 열지 못했습니다: ' + (e && e.message || e), 0, true);
     try { w.close(); } catch {}

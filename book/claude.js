@@ -29,6 +29,7 @@
         }
       };
       async function run(batch) {
+        if (dead && dead.token !== batch[0].token) dead = null;   // 다시 시도하거나 다음 논문으로 넘어가면 새로 불러 본다
         const stale = () => batch[0].token !== S.prepToken, left = new Map(batch.map((b, i) => [i + 1, b]));
         const take = (text, end) => {   // ⟦3⟧ 번역문 … 다음 번호가 나오면 앞의 것은 끝난 것이다
           const ms = [...text.matchAll(/⟦(\d+)⟧/g)];
@@ -46,7 +47,7 @@
           take(text, !truncated);
         } catch (e) {
           if (e.text) take(e.text);
-          if (/^(not_granted|sampling_disabled|session_expired|rate_limited)$/.test(e.code)) { dead = e; setTimeout(() => setNotice(why(e))); }   // 계속 불러도 안 되는 것은 멈춘다
+          if (/^(not_granted|sampling_disabled|session_expired|rate_limited)$/.test(e.code)) { dead = {token: batch[0].token}; if (!stale()) { S.trStop = why(e); setTimeout(() => setNotice(why(e))); } }   // 계속 불러도 안 되는 것은 멈춘다
         }
         for (const b of left.values()) {
           if (b.again || dead || stale()) b.rej(new Error('번역하지 못함'));
@@ -195,6 +196,6 @@
     try { if (!dl) throw 0; await dl.save({filename: name, data: blob}); } catch (e) { setTimeout(() => setStatus('파일을 저장하지 못했습니다.'), 50); }
   };
 
-  $('.banner .how').textContent = 'PDF를 고르면 Claude가 한국어로 번역합니다';
+  $('.banner .how').textContent = 'PDF를 고르면 Claude가 한국어로 번역합니다. 여러 편도 됩니다';
   $('#libNone').textContent = '논문이 없습니다. PDF를 고르면 추가됩니다.';
 })();
