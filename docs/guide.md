@@ -113,7 +113,26 @@ python3 book/build-single.py --claude   # → dist/readie-claude.html (앱 버�
 
 ### 앱 만들기
 
-웹앱은 만든 사람만 열 수 있어서 **Releases에 APK를 넣지 않았습니다.** 각자 자기 계정에 한 번 만들어야 합니다.
+웹앱은 만든 사람만 열 수 있어서 각자 자기 계정에 한 번 설치합니다. Claude Pro 이상 요금제가 필요합니다.
+
+#### 명령어로 설치
+
+1. [플러그인 설정](https://claude.ai/customize/plugins)에서 **Add → Add marketplace**에 `bnow0806/pdf-translator`를 넣고 **readie**를 설치합니다.
+2. [Claude Code 웹](https://claude.ai/code)에서 새 세션을 열고 `/readie:setup`을 입력합니다.
+3. 알려 준 주소를 엽니다. 태블릿에서는 Chrome 메뉴의 **홈 화면에 추가**로 아이콘을 만듭니다.
+
+터미널의 Claude Code에서는 1번 대신 아래 두 줄을 입력합니다.
+
+```
+/plugin marketplace add bnow0806/pdf-translator
+/plugin install readie@readie
+```
+
+새 버전이 나오면 플러그인을 업데이트하고 `/readie:setup`을 다시 실행합니다. 같은 주소에서 바뀌므로 라이브러리는 그대로 남습니다.
+
+#### 직접 만들기
+
+태블릿 앱(APK)까지 만들 때 씁니다. 주소가 사람마다 달라서 **Releases에는 APK를 넣지 않았습니다.**
 
 1. 화면 파일을 만듭니다.
    ```bash
@@ -140,6 +159,7 @@ python3 book/build-single.py --claude   # → dist/readie-claude.html (앱 버�
 ```
 pdf-translator/
 ├── book/                 # 웹·앱 버전 화면 (index.html, 앱용 claude.js, 단일 HTML 빌드, 라이브러리·글꼴)
+├── plugin/               # /readie:setup 플러그인 (완성된 웹앱 포함)
 ├── android/              # 태블릿 앱 (웹앱을 여는 아이콘, 빌드 스크립트)
 ├── server.py             # 로컬 서버 (웹 화면 + 레이아웃 유지 번역 API)
 ├── layout_engine.py      # 서버용 PDF 레이아웃 번역

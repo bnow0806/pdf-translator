@@ -1,0 +1,10 @@
+{
+  "name": "readie",
+  "version": "2.2.0",
+  "description": "영어 논문 PDF를 한국어로 읽는 Readie 웹앱을 내 Claude 계정에 설치합니다 (/readie:setup)",
+  "author": {
+    "name": "bnow0806"
+  },
+  "homepage": "https://github.com/bnow0806/pdf-translator",
+  "repository": "https://github.com/bnow0806/pdf-translator"
+}

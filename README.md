@@ -49,7 +49,7 @@ UI·UX 스토리보드: [웹 버전](docs/storyboard-web.pdf) · [앱 버전](do
 
 ### 앱 만들기
 
-앱 화면은 만든 사람만 열 수 있어 APK를 배포하지 않습니다. 자기 Claude 계정에 한 번 만들어 씁니다. → [방법](docs/guide.md#앱-만들기)
+Claude Code에서 `/readie:setup` 한 번으로 자기 Claude 계정에 설치합니다. → [방법](docs/guide.md#앱-만들기)
 
 > AI 기능과 앱 버전은 논문 글을 Claude로 보내고, 로그인한 계정의 사용량을 씁니다.
 

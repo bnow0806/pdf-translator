@@ -1,0 +1,2 @@
+# 줄바꿈이 바뀌면 안 되는 빌드 결과
+plugin/skills/setup/readie.html -text -diff linguist-generated

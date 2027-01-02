@@ -1,0 +1,14 @@
+{
+  "name": "readie",
+  "owner": {
+    "name": "bnow0806"
+  },
+  "description": "Readie: 영어 논문 PDF를 한국어로 읽는 웹앱",
+  "plugins": [
+    {
+      "name": "readie",
+      "source": "./plugin",
+      "description": "영어 논문 PDF를 한국어로 읽는 Readie 웹앱을 내 Claude 계정에 설치합니다 (/readie:setup)"
+    }
+  ]
+}

@@ -5,6 +5,7 @@
 사용: python3 build-single.py            내 PC용 (AI 요약·질문 열쇠 포함)
       python3 build-single.py --public   배포용 (열쇠 없음 → 요약·질문 버튼이 안 보임), ../dist/pdf-translator.html
       python3 build-single.py --claude   Claude 웹앱(아티팩트)용 (번역과 AI 를 보는 사람의 Claude 계정으로), ../dist/readie-claude.html
+      python3 build-single.py --plugin   /readie:setup 플러그인에 넣을 같은 웹앱, ../plugin/skills/setup/readie.html
 """
 import base64
 import gzip
@@ -14,8 +15,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC = "--public" in sys.argv
-CLAUDE = "--claude" in sys.argv
-OUT = ROOT.parent / ("dist/readie-claude.html" if CLAUDE else "dist/pdf-translator.html" if PUBLIC else "PDF번역기.html")
+PLUGIN = "--plugin" in sys.argv
+CLAUDE = PLUGIN or "--claude" in sys.argv
+OUT = ROOT.parent / ("plugin/skills/setup/readie.html" if PLUGIN else "dist/readie-claude.html" if CLAUDE else "dist/pdf-translator.html" if PUBLIC else "PDF번역기.html")
 
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 pdfjs = (ROOT / "lib/pdf.min.js").read_text(encoding="utf-8")
