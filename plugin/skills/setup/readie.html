@@ -123,6 +123,7 @@ main.libview:not(.book){max-width:none;padding:0}
 .small{min-height:32px;margin:6px 0 0 -8px;padding:0 8px;border:0;font-size:14px;font-weight:500;color:var(--brand)}
 .three{white-space:pre-line;line-height:1.65}.three span{color:var(--mute);font-size:14px}
 .ifile{margin-top:20px;font-size:13px;color:var(--mute)}
+.ibody .iredo{display:block;min-height:44px}
 .idel{min-height:40px;margin:4px 0 0 -12px;padding:0 12px;border:0;color:var(--err);font-size:14px;font-weight:500}
 @media(max-width:1180px){.hasinfo .lib{grid-template-columns:240px minmax(0,1fr)}.linfo{position:fixed;z-index:5;right:0;top:0;bottom:0;width:min(420px,100vw);box-shadow:-8px 0 30px rgba(0,0,0,.2)}}
 @media(max-width:760px){.lib,.hasinfo .lib{display:block;height:auto}.lside{border-right:0;border-bottom:1px solid var(--line)}.lhead{flex-wrap:wrap;padding:12px 16px}#libTable th:nth-child(n+3),#libTable td:nth-child(n+3){display:none}}
@@ -825,7 +826,15 @@ function findGutter(items, W) {
     if (!best || cross < best.cross) best = {x, cross, left, right};
   }
   const n = items.length;
-  if (best.cross > n * 0.3 || best.left < n * 0.2 || best.right < n * 0.2) return null;
+  if (best.cross > n * 0.3 || best.left < n * 0.2 || best.right < n * 0.2) {
+    // 한쪽 단이 거의 그림이면 글이 적어 2단으로 보이지 않는다. 앞쪽들이 2단이었고 같은 자리가 비어 있으면 2단으로 본다
+    const before = S.gutters || [];
+    if (before.length < 2) return null;
+    const x = median(before), cross = items.filter(it => it.x0 < x && it.x1 > x).length;
+    const left = items.filter(it => it.x1 <= x).length, right = n - cross - left;
+    return cross <= n * 0.12 && left >= 4 && right >= 4 ? x : null;
+  }
+  if (S.gutters) S.gutters.push(best.x);
   return best.x;
 }
 
@@ -1037,7 +1046,8 @@ async function analyzePage(n) {
       // 같은 단에서 바로 아래 이어지는 줄만 붙인다 (옆 단 줄은 제외)
       while (capLines.length < 5) {
         const p = capLines[capLines.length - 1];
-        const nx = lines.find(l => !capLines.includes(l) && !inside.includes(l) && l.y0 > p.y0 && l.y0 - p.y1 < p.h * 0.9 && l.x1 > p.x0 && l.x0 < p.x1);
+        const nx = lines.find(l => !capLines.includes(l) && !inside.includes(l) && l.y0 > p.y0 && l.y0 - p.y1 < p.h * 0.9 && l.x1 > p.x0 && l.x0 < p.x1
+          && (l.col === p.col || l.col === 'F' || p.col === 'F') && (l.hm || l.h) < (first.hm || first.h) * 1.12);   // 옆 단의 줄이나 설명글보다 큰 본문은 잇지 않는다
         if (!nx || isCapText(nx.text)) break;
         capLines.push(nx);
         if (/[.:]$/.test(nx.text) && nx.x1 - nx.x0 < (p.x1 - p.x0) * 0.8) break;   // 짧게 끝난 줄이면 캡션 끝
@@ -1112,7 +1122,8 @@ function buildBlocks(pages) {
   pages.forEach(evs => new Set(evs.filter(e => e.kind === 'line' && e.edge).map(e => keyOf(e.text))).forEach(k => cnt[k] = (cnt[k] || 0) + 1));
   const rep = Math.max(3, pages.length * 0.25);
   pages = pages.map(evs => evs.filter(e => !(e.kind === 'line' && e.edge &&
-    (cnt[keyOf(e.text)] >= rep || /^[#\s]+$/.test(keyOf(e.text)) || /^[ivxlc]+$/i.test(e.text)) && e.text.length < 120)));
+    (/^Authorized licensed use limited to:/i.test(e.text) || (cnt[keyOf(e.text)] >= rep && e.text.length < 400)   // 내려받은 곳이 찍는 긴 꼬리말도
+      || ((/^[#\s]+$/.test(keyOf(e.text)) || /^[ivxlc]+$/i.test(e.text)) && e.text.length < 120)))));
   // 고정폭 글꼴 줄이 이어지면 코드 블록
   pages = pages.map(evs => {
     const out = [];
@@ -1389,7 +1400,7 @@ function slideBlocks(slides) {
 /** hooks.onProgress(n, N): 쪽을 읽을 때마다. hooks.aborted(): true 면 중단. 반환: PDF 쪽마다의 HTML 배열 */
 async function prepareDocument(hooks = {}) {
   if (!window.pdfjsLib) throw new Error('PDF 라이브러리를 불러오지 못했습니다. 새로고침 후 다시 시도하세요.');
-  S.figs = []; S.picText = new Map(); S.slides = false; S.ocrPages = 0; S.ocrError = '';
+  S.figs = []; S.picText = new Map(); S.gutters = []; S.slides = false; S.ocrPages = 0; S.ocrError = '';
   setStatus('PDF 여는 중…', 2);
   S.doc = await pdfjsLib.getDocument({data: new Uint8Array(await S.file.arrayBuffer())}).promise;
   const N = S.doc.numPages;
@@ -3359,7 +3370,7 @@ async function showInfo(m) {
     <dt><label for="iFolder">폴더</label></dt><dd><select id="iFolder"><option value="">폴더 없음</option>${lib.folders.map(f => `<option${f === m.folder ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></dd>
     <dt>3줄 요약</dt><dd class="three">${esc(part('3줄 요약').replace(/\*\*/g, '').replace(/\s*\[\[[\d,\s]+\]\]/g, '')) || '<span>논문을 열어 "요약·토론"을 누르면 채워집니다.</span>'}</dd>
     <dt><label for="iMemo">노트</label></dt><dd><textarea id="iMemo" rows="4"></textarea></dd></dl>
-    <p class="ifile">${esc(m.name)} · ${m.pages}쪽 · 최근 열어본 날 ${m.opened ? new Date(m.opened).toLocaleDateString('ko-KR') : '없음'}</p><button type="button" class="idel">라이브러리에서 삭제</button></div>`;
+    <p class="ifile">${esc(m.name)} · ${m.pages}쪽 · 최근 열어본 날 ${m.opened ? new Date(m.opened).toLocaleDateString('ko-KR') : '없음'}</p><button type="button" class="small iredo">다시 번역</button><button type="button" class="idel">라이브러리에서 삭제</button></div>`;
   const $d = q => d.querySelector(q), bib = () => { $d('#iBib').textContent = bibtex(m); };
   const tags = () => {
     const box = $d('.tags.edit'); box.textContent = '';
@@ -3382,6 +3393,12 @@ async function showInfo(m) {
   $d('#iFolder').onchange = ev => { m.folder = ev.target.value; saveMeta(m); };
   $d('.iclose').onclick = () => { lib.pick = null; drawLibrary(); };
   $d('.iopen').onclick = () => openSaved(m);
+  $d('.iredo').onclick = async () => {
+    if (S.prepBusy || Q.live) { setStatus('진행 중인 번역이 끝난 뒤에 다시 눌러 주세요.'); return; }
+    if (!await (window.readieAsk || confirm)(`"${m.ko}"을(를) 처음부터 다시 번역할까요?\n글이나 그림 배치가 이상할 때 씁니다. 하이라이트, 노트, 대화는 남습니다.`)) return;
+    getTranslator();
+    startFile({name: m.name, size: m.size, lastModified: m.lastModified, libKey: m.key, again: true});
+  };
   $d('.idel').onclick = async () => {
     if (!await (window.readieAsk || confirm)(`"${m.ko}"을(를) 라이브러리에서 삭제할까요?\n번역본, 대화, 하이라이트와 노트가 함께 지워집니다. PDF 파일은 그대로 있습니다.`)) return;
     await dbRun('readwrite', st => { st('books').delete(m.key); st('meta').delete(m.key); st('notes').delete(nk); });
@@ -3466,7 +3483,7 @@ async function prepareForReading() {
     await loadNotes(readerKey(), cacheKey(file));
     const saved = await cacheGet(file);
     if (token !== S.prepToken) return;
-    const old = saved && ((saved.ver || 1) < BOOK_VER || await cutSlides(saved));
+    const old = saved && (file.again || (saved.ver || 1) < BOOK_VER || await cutSlides(saved));   // again: "다시 번역"을 눌렀다
     if (token !== S.prepToken) return;
     if (old && !file.arrayBuffer && saved.pdf) file.arrayBuffer = () => saved.pdf.arrayBuffer();   // 함께 보관한 PDF 로 알아서 새로 만든다
     const redo = old && !!file.arrayBuffer && 'Translator' in self;
