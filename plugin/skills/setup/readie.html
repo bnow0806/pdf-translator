@@ -188,17 +188,17 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
   <label class="banner" id="drop">
     <span>
       <b>영어 PDF를 <br>한국어로 읽으세요</b>
-      <span class="how">PDF를 끌어다 놓으면 바로 번역합니다. 여러 편도 됩니다</span>
+      <span class="how">PDF를 끌어다 놓으면 바로 번역합니다. 여러 개도 됩니다</span>
       <span class="pick">PDF 선택</span>
     </span>
     <span class="devices" aria-hidden="true">
       <span class="dev"><span>Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do.</span></span>
       <span class="dev"><span>앨리스는 강둑에서 언니 곁에 앉아 아무 할 일도 없이 있는 것이 점점 지겨워지기 시작했다.</span></span>
     </span>
-    <input type="file" id="pick" accept="application/pdf,.pdf" multiple aria-label="PDF 선택 (여러 편 가능)">
+    <input type="file" id="pick" accept="application/pdf,.pdf" multiple aria-label="PDF 선택 (여러 개 가능)">
   </label>
 
-  <section class="recent hide" id="recent" aria-labelledby="recentTitle"><div><h2 id="recentTitle">최근 열어본 논문</h2><a href="#library">라이브러리 전체 보기</a></div><ul id="recentList"></ul></section>
+  <section class="recent hide" id="recent" aria-labelledby="recentTitle"><div><h2 id="recentTitle">최근 열어본 문서</h2><a href="#library">라이브러리 전체 보기</a></div><ul id="recentList"></ul></section>
 
   <section class="lib" id="lib" aria-labelledby="libTitle">
     <aside class="lside">
@@ -210,15 +210,15 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
       <div class="lhead"><h2 id="libTitle"></h2>
         <select id="libSort" aria-label="정렬"><option value="added">추가한 순</option><option value="opened">최근 열어본 순</option><option value="title">제목 순</option><option value="stars">평점 높은 순</option></select>
         <div class="libviews" id="libViews" role="group" aria-label="보기 방식"><button type="button" data-v="table" aria-label="목록" title="목록"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button type="button" data-v="card" aria-label="카드" title="카드"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></svg></button></div>
-        <button type="button" class="hot" id="libUp">논문 업로드</button></div>
+        <button type="button" class="hot" id="libUp">문서 업로드</button></div>
       <section class="queue hide" id="queue" aria-labelledby="qTitle">
-        <div class="qhead"><b id="qTitle" role="status"></b><button type="button" id="qGo">이어서 하기</button><button type="button" id="qRetry">실패한 논문 다시 시도</button><button type="button" id="qDrop">대기 중인 논문 빼기</button><button type="button" id="qClose">닫기</button></div>
+        <div class="qhead"><b id="qTitle" role="status"></b><button type="button" id="qGo">이어서 하기</button><button type="button" id="qRetry">실패한 문서 다시 시도</button><button type="button" id="qDrop">대기 중인 문서 빼기</button><button type="button" id="qClose">닫기</button></div>
         <p id="qNote"></p>
         <ol id="qList"></ol>
       </section>
       <table id="libTable" class="hide"><thead><tr><th>제목</th><th>평점</th><th>노트</th><th>태그</th><th>추가일</th></tr></thead><tbody id="libRows"></tbody></table>
       <ul id="libGrid" class="v-card hide"></ul>
-      <p class="hide" id="libNone">논문이 없습니다. PDF를 끌어다 놓으면 추가됩니다.</p>
+      <p class="hide" id="libNone">문서가 없습니다. PDF를 끌어다 놓으면 추가됩니다.</p>
     </div>
     <aside class="linfo" id="info" aria-label="문서 정보"></aside>
   </section>
@@ -241,7 +241,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 </main>
 <div class="dock"><div>
   <p class="msg" id="status" role="status"></p>
-  <button class="ghost" id="back" type="button">진행 중인 논문 보기</button>
+  <button class="ghost" id="back" type="button">진행 중인 문서 보기</button>
   <button class="ghost hide" id="again" type="button">다른 PDF</button>
   <button class="hot hide" id="makePdf" type="button">번역 PDF 만들기</button>
   <button class="ghost hide" id="cancelPdf" type="button">번역 취소</button>
@@ -543,8 +543,8 @@ function drawQueue() {
   uiShow('queue', all > 0);
   if (!all) return;
   uiShow('libNone', false);
-  $('#qTitle').textContent = Q.live ? `논문 추가 중: ${all}편 중 ${all - wait - n('run')}편 끝남` : Q.stop ? `멈춤: ${wait}편 남음`
-    : [`${n('done')}편을 추가했습니다`, have && `${have}편은 이미 있습니다`, fail && `${fail}편은 추가하지 못했습니다`].filter(Boolean).join(', ');
+  $('#qTitle').textContent = Q.live ? `문서 추가 중: ${all}개 중 ${all - wait - n('run')}개 끝남` : Q.stop ? `멈춤: ${wait}개 남음`
+    : [`${n('done')}개를 추가했습니다`, have && `${have}개는 이미 있습니다`, fail && `${fail}개는 추가하지 못했습니다`].filter(Boolean).join(', ');
   $('#qNote').textContent = [Q.stop, Q.skipped && `PDF가 아닌 파일 ${Q.skipped}개는 뺐습니다.`].filter(Boolean).join(' ');
   uiShow('qGo', !Q.live && wait > 0); uiShow('qRetry', !Q.live && !wait && fail > 0); uiShow('qDrop', wait > 0); uiShow('qClose', !Q.live && !wait);
   const box = $('#qList'), top = box.scrollTop;
@@ -823,8 +823,10 @@ function findGutter(items, W) {
     for (const it of items) {
       if (it.x1 <= x) left++; else if (it.x0 >= x) right++; else cross++;
     }
-    if (!best || cross < best.cross) best = {x, cross, left, right};
+    if (!best || cross < best.cross) best = {x, end: x, cross, left, right};
+    else if (cross === best.cross && x === best.end + 2 && left === best.left) best.end = x;
   }
+  best.x = (best.x + best.end) / 2;   // 빈 자리의 가운데. 왼쪽 끝을 쓰면 단보다 조금 넓은 그림이 두 단에 걸친 것으로 보인다
   const n = items.length;
   if (best.cross > n * 0.3 || best.left < n * 0.2 || best.right < n * 0.2) {
     // 한쪽 단이 거의 그림이면 글이 적어 2단으로 보이지 않는다. 앞쪽들이 2단이었고 같은 자리가 비어 있으면 2단으로 본다
@@ -1044,16 +1046,23 @@ async function analyzePage(n) {
     if (first) {
       capLines = [first];
       // 같은 단에서 바로 아래 이어지는 줄만 붙인다 (옆 단 줄은 제외)
-      while (capLines.length < 5) {
+      while (capLines.length < 10) {
         const p = capLines[capLines.length - 1];
         const nx = lines.find(l => !capLines.includes(l) && !inside.includes(l) && l.y0 > p.y0 && l.y0 - p.y1 < p.h * 0.9 && l.x1 > p.x0 && l.x0 < p.x1
           && (l.col === p.col || l.col === 'F' || p.col === 'F') && (l.hm || l.h) < (first.hm || first.h) * 1.12);   // 옆 단의 줄이나 설명글보다 큰 본문은 잇지 않는다
         if (!nx || isCapText(nx.text)) break;
+        const wide = l => l.x1 - l.x0;
+        if (/[.:]$/.test(p.text) && wide(p) < wide(nx) * 0.92) break;   // 문장이 끝난 짧은 줄 다음의 꽉 찬 줄은 본문이다
+        if (capLines.length > 1 && nx.y0 - p.y0 > (capLines[1].y0 - first.y0) * 1.2) break;   // 줄 간격이 벌어지면 본문이다
         capLines.push(nx);
         if (/[.:]$/.test(nx.text) && nx.x1 - nx.x0 < (p.x1 - p.x0) * 0.8) break;   // 짧게 끝난 줄이면 캡션 끝
       }
     }
-    const cap = capLines.map(l => l.text).join(' ');
+    if (capLines.length >= 10) {   // 끝나지 않고 이어지면 본문까지 따라간 것이다. 첫 문장까지만 둔다
+      const end = capLines.slice(0, 5).findIndex(l => /[.:]$/.test(l.text));
+      capLines.length = end < 0 ? 1 : end + 1;
+    }
+    const cap = capLines.map(l => l.text).join(' ').replace(/([A-Za-z])- (?=[a-z])/g, '$1');   // 줄 끝에서 나뉜 낱말을 잇는다
     const margin = 5 * SC;
     // 본문 글을 담은 상자("Lessons learned" 같은 강조 상자)는 그림이 아니라 글로 두어 번역되게 한다
     const prose = inside.filter(l => l.text.length >= 30 && l.h >= bodyH * 0.95 && !l.mono);
@@ -1590,7 +1599,7 @@ main{position:relative;flex:1;min-width:0;overflow-y:auto;outline:none}
 .book p.cap{margin:1em 0}
 .book pre{background:#f7f7f7;padding:14px 16px;border-radius:8px;font:.8em/1.55 Consolas,Menlo,monospace;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .book ul{padding-left:1.2em;margin:0 0 1em}.book li{margin-bottom:.4em}
-.book figure{margin:1.8em 0;text-align:center;break-inside:avoid}
+.book figure{clear:both;margin:1.8em 0;text-align:center;break-inside:avoid}   /* 왼쪽에 띄운 작은 그림과 겹치지 않게 */
 .book figure.portrait{float:left;clear:left;max-width:38%;margin:.3em 1.4em .8em 0}
 .book figure.portrait img{width:100%;height:auto}
 .book figure img{display:block;margin:0 auto;object-fit:contain}
@@ -2138,7 +2147,7 @@ function readerAi(R) {
   }
 
   /* ----- 오른쪽 창: 키워드 사전 · 3줄 요약 · 요약 · 토론 ----- */
-  const side = makeThread({log: $('ailog'), scroll: document.querySelector('.aiscroll'), input: $('aiinput'), send: $('aisend'), wait: '논문을 읽고 있습니다…', changed: T => {
+  const side = makeThread({log: $('ailog'), scroll: document.querySelector('.aiscroll'), input: $('aiinput'), send: $('aisend'), wait: '문서를 읽고 있습니다…', changed: T => {
     $('newtalk').hidden = !T.msgs.length || !!T.busy;
     $('bulb').hidden = !sumParts().qs.length;
   }});
@@ -2171,7 +2180,7 @@ function readerAi(R) {
       const {d, box, more, cp} = secs[id], text = parts[id];
       cp.hidden = !text;
       if (text) render(box, (id === 'keys' ? '### 키워드 사전\n' : '') + text.replace(/^####/gm, '###'), side.ask, '', false, id === 'body' ? 5 : 0);
-      else { box.textContent = ''; box.append(el('p', 'aiwait', sumBusy ? '논문을 읽고 있습니다…' : '')); }
+      else { box.textContent = ''; box.append(el('p', 'aiwait', sumBusy ? '문서를 읽고 있습니다…' : '')); }
       d.classList.toggle('short', box.scrollHeight <= 190);
       d.hidden = !text && !sumBusy;
     }
@@ -2598,7 +2607,7 @@ function readerAi(R) {
   function guideState(n) {
     const b = $('guidebtn');
     b.textContent = guideBusy ? (n ? `해설 쓰는 중… ${n}절` : '해설 준비 중…') : guide ? '해설 열기' : '해설 페이지';
-    b.title = guideBusy ? '누르면 멈춥니다' : guide ? '만들어 둔 해설 페이지를 봅니다' : '이 논문을 풀어 쓴 해설 페이지를 만듭니다 (1~3분)';
+    b.title = guideBusy ? '누르면 멈춥니다' : guide ? '만들어 둔 해설 페이지를 봅니다' : '이 문서를 풀어 쓴 해설 페이지를 만듭니다 (1~3분)';
     b.classList.toggle('ready', !!guide && !guideBusy);
     $('guideerr').textContent = guideErr; $('guideerr').hidden = !guideErr;
     const again = guideFrame && guideFrame.contentDocument && guideFrame.contentDocument.getElementById('again');
@@ -2651,7 +2660,7 @@ function readerAi(R) {
     };
     const top = `<header class="hero" id="start"><p class="eyebrow">${h(hero.eyebrow)}</p><h1>${h(hero.title)}</h1><p class="lede">${rich(hero.lede)}</p>
 <div class="sum"><h3>3분 요약</h3><ol>${arr(hero.summary).map(x => `<li><b>${h(x.k)}:</b> ${rich(x.t)}</li>`).join('')}</ol></div>
-<p class="how">읽는 법: 파란 상자는 그 절의 핵심입니다. 주황 상자와 <span class="tag">AI 해석</span> 표시는 논문에 적힌 내용이 아니라 AI가 덧붙인 해석입니다. 작은 번호를 누르면 근거가 된 논문 원문이 나옵니다.</p></header>`;
+<p class="how">읽는 법: 파란 상자는 그 절의 핵심입니다. 주황 상자와 <span class="tag">AI 해석</span> 표시는 문서에 적힌 내용이 아니라 AI가 덧붙인 해석입니다. 작은 번호를 누르면 근거가 된 문서 원문이 나옵니다.</p></header>`;
     const body = sections.map((s, i) => `<section id="s${i}"><p class="eyebrow">${h(s.eyebrow)}</p><h2>${rich(s.title)}</h2>${s.blocks.map(block).join('\n')}</section>`).join('\n');
     let grp = '';
     const nav = sections.map((s, i) => { const g = s.group && s.group !== grp ? `<li class="grp">${h(grp = s.group)}</li>` : ''; return g + `<li><a href="#s${i}">${h(s.nav || s.title)}</a></li>`; }).join('');
@@ -2720,11 +2729,11 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);font-si
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{.bar,nav,.ct{display:none}.wrap{display:block}body{background:#fff}}
 </style></head><body>
-<div class="bar"><button type="button" id="back" hidden>← 논문으로 돌아가기</button><button type="button" id="again" hidden>다시 만들기</button><button type="button" id="save">HTML 저장</button><button type="button" id="theme">어둡게</button></div>
+<div class="bar"><button type="button" id="back" hidden>← 문서로 돌아가기</button><button type="button" id="again" hidden>다시 만들기</button><button type="button" id="save">HTML 저장</button><button type="button" id="theme">어둡게</button></div>
 <div class="wrap"><nav aria-label="목차"><ol><li><a href="#start">한눈에 보기</a></li>${nav}</ol></nav><main>${top}
 ${body}
-<footer><p>원문: ${h(orig ? orig.textContent : document.title)}</p><p>AI(Claude)가 논문을 읽고 쓴 해설입니다. 틀린 곳이 있을 수 있으니 중요한 내용은 근거 번호로 원문을 확인하세요. 그림은 모두 논문에서 가져왔습니다.</p>${bad ? `<p>${bad}개 절은 만드는 중 깨져서 빠졌습니다.</p>` : ''}</footer></main></div>
-<dialog id="q"><h3>근거가 된 논문 원문</h3><p id="qt"></p><form method="dialog" class="bar" style="position:static;justify-content:flex-end"><button>닫기</button></form></dialog>
+<footer><p>원문: ${h(orig ? orig.textContent : document.title)}</p><p>AI(Claude)가 문서를 읽고 쓴 해설입니다. 틀린 곳이 있을 수 있으니 중요한 내용은 근거 번호로 원문을 확인하세요. 그림은 모두 문서에서 가져왔습니다.</p>${bad ? `<p>${bad}개 절은 만드는 중 깨져서 빠졌습니다.</p>` : ''}</footer></main></div>
+<dialog id="q"><h3>근거가 된 문서 원문</h3><p id="qt"></p><form method="dialog" class="bar" style="position:static;justify-content:flex-end"><button>닫기</button></form></dialog>
 <script type="application/json" id="quotes">${quotes}<\/script>
 <script>(function(){
 var host={};try{if(window.parent.opener&&window.parent.opener.readieAsk)host=window.parent.opener}catch(e){}
@@ -2863,7 +2872,7 @@ function buildReaderHtml(origParts, trParts, native) {
 ${trParts ? '<button type="button" id="pbt-orig">원문 보기</button>' : ''}
 <button type="button" id="pbt-autobtn" aria-pressed="false" title="새로운 점·방법·결과 문장을 찾아 색칠" hidden>오토 하이라이트</button>
 <button type="button" id="pbt-aibtn" aria-controls="pbt-ai" aria-expanded="false" hidden>요약·토론</button>
-<button type="button" id="pbt-guidebtn" title="이 논문을 풀어 쓴 해설 페이지를 만듭니다 (1~3분)" hidden>해설 페이지</button>
+<button type="button" id="pbt-guidebtn" title="이 문서를 풀어 쓴 해설 페이지를 만듭니다 (1~3분)" hidden>해설 페이지</button>
 </header>
 ${hint ? `<p class="hint">${hint}</p>` : ''}
 <p class="guideerr" id="pbt-guideerr" role="alert" hidden></p>
@@ -2877,11 +2886,11 @@ ${hint ? `<p class="hint">${hint}</p>` : ''}
 <div class="aigrip" id="pbt-aigrip" role="separator" aria-orientation="vertical" aria-label="창 폭 조절" title="끌어서 폭 조절 (두 번 누르면 처음 폭)" tabindex="0"></div>
 <div class="aimain">
 <div class="aihead"><h2 id="pbt-aititle"></h2><button type="button" id="pbt-aiclose" class="ic" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<p class="orphan" id="pbt-orphan" hidden>Readie 탭이 닫혀 있어 새 대화와 메모가 저장되지 않습니다. Readie를 다시 열고 라이브러리에서 이 논문을 다시 열어 주세요.</p>
+<p class="orphan" id="pbt-orphan" hidden>Readie 탭이 닫혀 있어 새 대화와 메모가 저장되지 않습니다. Readie를 다시 열고 라이브러리에서 이 문서를 다시 열어 주세요.</p>
 <div class="aiview" id="pbt-viewask">
 <div class="aiscroll">
 <p id="pbt-sumerr" class="ainote" hidden></p>
-<div class="aiempty" id="pbt-aiempty"><button type="button" id="pbt-aisum">논문 요약하기</button></div>
+<div class="aiempty" id="pbt-aiempty"><button type="button" id="pbt-aisum">문서 요약하기</button></div>
 <div id="pbt-sums"></div>
 <details class="fold talk" open><summary>토론<span class="acts"><button type="button" class="ib" id="pbt-newtalk" aria-label="대화 지우기" title="대화 지우기" hidden></button></span></summary>
 <div class="ailog" id="pbt-ailog" aria-live="polite"></div></details>
@@ -3304,7 +3313,7 @@ function drawLibrary() {
   if (lib.place && lib.place !== '#recent' && !folders.includes(lib.place)) lib.place = '';
   try { localStorage.setItem('pbt-lib', JSON.stringify({view: lib.view, sort: lib.sort, folders})); } catch (e) { /* 기억하지 못해도 된다 */ }
   drawRecent();
-  $('#libTitle').textContent = lib.place === '#recent' ? '최근 열어본 논문' : lib.place || '라이브러리';
+  $('#libTitle').textContent = lib.place === '#recent' ? '최근 열어본 문서' : lib.place || '라이브러리';
   $('#libSort').value = lib.sort;
   for (const b of document.querySelectorAll('#libViews button')) b.setAttribute('aria-pressed', b.dataset.v === lib.view);
   const nav = $('#libNav');
@@ -3316,7 +3325,7 @@ function drawLibrary() {
     b.onclick = () => { lib.place = key; drawLibrary(); };
     nav.append(b);
   };
-  item('#recent', '최근 열어본 논문', all.filter(m => m.opened).length);
+  item('#recent', '최근 열어본 문서', all.filter(m => m.opened).length);
   item('', '라이브러리', all.length);
   for (const f of folders) item(f, f, all.filter(m => m.folder === f).length, 'sub');
   const words = lib.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -3359,7 +3368,7 @@ async function showInfo(m) {
   const part = name => ((note.sum || '').split(/^###\s+/m).find(x => x.startsWith(name + '\n')) || '').slice(name.length + 1).trim();
   const keys = part('키워드 사전').split('\n').map(l => l.replace(/^\s*[-*•]\s*/, '').replace(/\s*::.*/, '').replace(/\*\*/g, '').trim()).filter(Boolean);
   d.innerHTML = `<div class="ihead"><b>문서 정보</b><button type="button" class="iclose" aria-label="닫기">×</button></div><div class="ibody">
-    <button type="button" class="hot iopen">논문 열기</button>
+    <button type="button" class="hot iopen">문서 열기</button>
     <dl><dt>제목</dt><dd><b>${esc(m.ko)}</b>${m.ko === m.title ? '' : `<small>${esc(m.title)}</small>`}</dd>
     <dt>평점</dt><dd>${starRow(m)}</dd>
     <dt><label for="iAuthors">저자</label></dt><dd><textarea id="iAuthors" rows="1"></textarea></dd>
@@ -3368,7 +3377,7 @@ async function showInfo(m) {
     <dt>인용</dt><dd><pre id="iBib"></pre><button type="button" class="small" id="iCopy">BibTeX 복사</button></dd>
     <dt><label for="iTag">태그</label></dt><dd><div class="tags edit"></div><input type="text" id="iTag" placeholder="태그를 추가하려면 Enter">${keys.length ? '<button type="button" class="small" id="iKeys">AI 키워드 사전 합치기</button>' : ''}</dd>
     <dt><label for="iFolder">폴더</label></dt><dd><select id="iFolder"><option value="">폴더 없음</option>${lib.folders.map(f => `<option${f === m.folder ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></dd>
-    <dt>3줄 요약</dt><dd class="three">${esc(part('3줄 요약').replace(/\*\*/g, '').replace(/\s*\[\[[\d,\s]+\]\]/g, '')) || '<span>논문을 열어 "요약·토론"을 누르면 채워집니다.</span>'}</dd>
+    <dt>3줄 요약</dt><dd class="three">${esc(part('3줄 요약').replace(/\*\*/g, '').replace(/\s*\[\[[\d,\s]+\]\]/g, '')) || '<span>문서를 열어 "요약·토론"을 누르면 채워집니다.</span>'}</dd>
     <dt><label for="iMemo">노트</label></dt><dd><textarea id="iMemo" rows="4"></textarea></dd></dl>
     <p class="ifile">${esc(m.name)} · ${m.pages}쪽 · 최근 열어본 날 ${m.opened ? new Date(m.opened).toLocaleDateString('ko-KR') : '없음'}</p><button type="button" class="small iredo">다시 번역</button><button type="button" class="idel">라이브러리에서 삭제</button></div>`;
   const $d = q => d.querySelector(q), bib = () => { $d('#iBib').textContent = bibtex(m); };
@@ -3987,8 +3996,8 @@ window.addEventListener('focus', () => { if (!S.serverOk && location.protocol.st
     try { if (!dl) throw 0; await dl.save({filename: name, data: blob}); } catch (e) { setTimeout(() => setStatus('파일을 저장하지 못했습니다.'), 50); }
   };
 
-  $('.banner .how').textContent = 'PDF를 고르면 Claude가 한국어로 번역합니다. 여러 편도 됩니다';
-  $('#libNone').textContent = '논문이 없습니다. PDF를 고르면 추가됩니다.';
+  $('.banner .how').textContent = 'PDF를 고르면 Claude가 한국어로 번역합니다. 여러 개도 됩니다';
+  $('#libNone').textContent = '문서가 없습니다. PDF를 고르면 추가됩니다.';
 })();
 </script>
 <script type="text/plain" id="asset-tesseract.min.js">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</script>

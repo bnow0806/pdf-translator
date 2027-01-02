@@ -196,6 +196,6 @@
     try { if (!dl) throw 0; await dl.save({filename: name, data: blob}); } catch (e) { setTimeout(() => setStatus('파일을 저장하지 못했습니다.'), 50); }
   };
 
-  $('.banner .how').textContent = 'PDF를 고르면 Claude가 한국어로 번역합니다. 여러 편도 됩니다';
-  $('#libNone').textContent = '논문이 없습니다. PDF를 고르면 추가됩니다.';
+  $('.banner .how').textContent = 'PDF를 고르면 Claude가 한국어로 번역합니다. 여러 개도 됩니다';
+  $('#libNone').textContent = '문서가 없습니다. PDF를 고르면 추가됩니다.';
 })();
